@@ -26,7 +26,7 @@ from app.models import (
     Report,
     User,
 )
-from app.models.enums import ListingStatus, OrderStatus, Role
+from app.models.enums import DeliveryStatus, ListingStatus, OrderStatus, Role
 
 Actor = User | None
 
@@ -48,6 +48,17 @@ CONTACT_UNLOCKING_ORDER_STATUSES = frozenset(
         OrderStatus.received,
         OrderStatus.completed,
         OrderStatus.disputed,
+    }
+)
+
+
+# PLAN Q3: the assigned transporter sees the pickup contact while the job is under way.
+CONTACT_UNLOCKING_DELIVERY_STATUSES = frozenset(
+    {
+        DeliveryStatus.accepted,
+        DeliveryStatus.pickup_scheduled,
+        DeliveryStatus.picked_up,
+        DeliveryStatus.in_transit,
     }
 )
 
@@ -91,16 +102,24 @@ def can_moderate_listing(actor: Actor) -> bool:
 
 
 def can_read_seller_contact(
-    actor: Actor, listing: Listing, buyer_order_statuses: Iterable[str]
+    actor: Actor,
+    listing: Listing,
+    buyer_order_statuses: Iterable[str],
+    transporter_delivery_statuses: Iterable[str] = (),
 ) -> bool:
-    """Owner, admin, or a buyer holding an order on this listing in a contact-unlocking status
-    (paid and not cancelled). `buyer_order_statuses` are the statuses of the actor's own orders
-    on this listing, which the caller loads."""
+    """Owner, admin, a buyer holding an order on this listing in a contact-unlocking status (paid
+    and not cancelled), or the assigned transporter of a delivery for an order on this listing
+    while that delivery is accepted through in transit (PLAN Q3).
+
+    The caller loads the statuses: the actor's own orders on this listing, and the deliveries on
+    this listing's orders that are assigned to the actor's transporter profile."""
     if _is(actor, listing.seller_id) or is_admin(actor):
         return True
     if not is_member(actor):
         return False
-    return any(s in CONTACT_UNLOCKING_ORDER_STATUSES for s in buyer_order_statuses)
+    return any(s in CONTACT_UNLOCKING_ORDER_STATUSES for s in buyer_order_statuses) or any(
+        s in CONTACT_UNLOCKING_DELIVERY_STATUSES for s in transporter_delivery_statuses
+    )
 
 
 # --- offers and orders -----------------------------------------------------------------------

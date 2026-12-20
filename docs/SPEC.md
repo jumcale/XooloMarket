@@ -117,7 +117,7 @@ Out of scope for v1: in-app chat (WhatsApp deep links cover it once contact unlo
 | Create listing | ✗ | ✓ | ✓ | ✓ |
 | Edit listing fields | ✗ | owner, unless suspended or rejected | ✗ | ✓ |
 | Set verification flags, `featured`, suspend or reject | ✗ | ✗ | ✗ | ✓ |
-| Read seller contact | ✗ | owner; buyer with an order in payment_confirmed or later and not cancelled | ✗ | ✓ |
+| Read seller contact | ✗ | owner; buyer with an order in payment_confirmed or later and not cancelled; the assigned transporter while that order's delivery request is accepted, pickup_scheduled, picked_up or in_transit | ✗ | ✓ |
 | Create offer | ✗ | not on own listing | ✓ | ✓ |
 | Read offer / order | ✗ | buyer or seller | ✗ | ✓ |
 | Offer / order / delivery actions | ✗ | per state machines §5 | ✗ | per state machines |

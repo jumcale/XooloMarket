@@ -17,6 +17,7 @@ from app.integrations.storage import image_urls
 from app.lib.ids import marketplace_id
 from app.lib.regions import is_valid_district
 from app.models import (
+    DeliveryRequest,
     Favorite,
     Listing,
     ListingPhoto,
@@ -26,6 +27,7 @@ from app.models import (
     Order,
     Review,
     SellerContact,
+    TransporterProfile,
     User,
     listing_marketplace_seq,
 )
@@ -500,7 +502,18 @@ async def contact(db: AsyncSession, actor: User, listing_id: uuid.UUID) -> Conta
             select(Order.status).where(Order.listing_id == listing.id, Order.buyer_id == actor.id)
         )
     )
-    perm.ensure_allowed(perm.can_read_seller_contact(actor, listing, statuses), "contact_locked")
+    deliveries = list(
+        await db.scalars(
+            select(DeliveryRequest.status)
+            .join(Order, Order.id == DeliveryRequest.order_id)
+            .join(
+                TransporterProfile, TransporterProfile.id == DeliveryRequest.transporter_profile_id
+            )
+            .where(Order.listing_id == listing.id, TransporterProfile.user_id == actor.id)
+        )
+    )
+    allowed = perm.can_read_seller_contact(actor, listing, statuses, deliveries)
+    perm.ensure_allowed(allowed, "contact_locked")
     row = await db.scalar(select(SellerContact).where(SellerContact.listing_id == listing.id))
     if row is None:
         raise not_found("contact_not_found")

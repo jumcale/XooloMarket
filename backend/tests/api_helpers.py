@@ -29,9 +29,14 @@ class Member:
 
 async def member(role: str = "user", **fields: Any) -> Member:
     n = uuid.uuid4().hex[:10]
+    defaults: dict[str, Any] = {
+        "email": f"m-{n}@example.test",
+        "full_name": f"Member {n}",
+        "password_hash": "unused",
+        "role": role,
+    }
     async with get_sessionmaker()() as db:
-        user = User(email=f"m-{n}@example.test", full_name=f"Member {n}",
-                    password_hash="unused", role=role, **fields)  # fmt: skip
+        user = User(**(defaults | fields))
         db.add(user)
         await db.commit()
         return Member(user)
@@ -123,3 +128,38 @@ async def fetch(model: type, row_id: uuid.UUID) -> Any:
 
 def code(resp: httpx.Response) -> str:
     return str(resp.json().get("code"))
+
+
+async def transporter(
+    verified: bool = True, areas: tuple[str, ...] = ("togdheer",), **fields: Any
+) -> tuple[Member, Any]:
+    """A member with an active transporter profile."""
+    from app.models import TransporterProfile
+
+    person = await member()
+    async with get_sessionmaker()() as db:
+        profile = TransporterProfile(
+            user_id=person.id, business_name="Gaadiid Xoolo", owner_name=person.user.full_name,
+            phone="252634555666", service_areas=list(areas), verified=verified, active=True,
+            **fields,
+        )  # fmt: skip
+        db.add(profile)
+        await db.commit()
+        return person, profile
+
+
+async def delivery(
+    order_row: Order, profile: Any | None, status: str = "requested", **fields: Any
+) -> Any:
+    from app.models import DeliveryRequest
+
+    async with get_sessionmaker()() as db:
+        row = DeliveryRequest(
+            order_id=order_row.id, transporter_profile_id=profile.id if profile else None,
+            pickup_area="Burao market", pickup_region="togdheer", destination="Hargeisa",
+            currency=order_row.currency, status=status,
+            quote_price=None if status == "requested" else Decimal("65.00"), **fields,
+        )  # fmt: skip
+        db.add(row)
+        await db.commit()
+        return row

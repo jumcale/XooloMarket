@@ -377,3 +377,27 @@ async def test_private_trade_resources_are_404_to_outsiders(client) -> None:  # 
     assert unknown.status_code == 404
     mine = await client.get("/api/v1/me/orders", headers=outsider.headers)
     assert mine.json() == []
+
+
+# --- Read seller contact: the assigned transporter during the job (PLAN Q3) ---------------------
+
+
+@pytest.mark.parametrize(
+    ("delivery_status", "allowed"),
+    [
+        ("requested", False),
+        ("quoted", False),
+        ("accepted", True),
+        ("pickup_scheduled", True),
+        ("picked_up", True),
+        ("in_transit", True),
+        ("delivered", False),
+        ("confirmed", False),
+        ("cancelled", False),
+    ],
+)
+def test_contact_for_assigned_transporter(
+    delivery_status: str, allowed: bool, owner: User, other: User
+) -> None:
+    assert p.can_read_seller_contact(other, listing_of(owner), [], [delivery_status]) is allowed
+    assert not p.can_read_seller_contact(None, listing_of(owner), [], [delivery_status])

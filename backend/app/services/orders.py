@@ -22,6 +22,7 @@ from app.models import DeliveryRequest, Listing, Order, OrderEvent, Review, Sell
 from app.models.enums import DeliveryStatus, ListingStatus, OrderStatus, PaymentStatus
 from app.schemas.trade import OrderActionName, ReviewIn
 from app.services import permissions as perm
+from app.services import transport
 from app.services.db_helpers import lock
 from app.services.notifications import notify
 from app.services.side_effects import AfterCommit
@@ -185,6 +186,8 @@ async def act(
                     **review.model_dump(),
                 )
             )
+            await db.flush()
+            await transport.refresh_transporter_rating(db, order.id)
         await _maybe_mark_sold(db, listing, order.id)
 
     link = f"/orders?id={order.id}"

@@ -18,7 +18,8 @@ dependencies = [
     "slowapi==0.1.10",      # SPEC §1: rate limiting (in-memory, or Redis when REDIS_URL is set)
     "limits==5.8.0",        # slowapi's storage/strategy layer, pinned explicitly
     "python-multipart==0.0.37",  # FastAPI needs it to parse image uploads (SPEC §6)
-    "httpx==0.29.0",        # WhatsApp Cloud API and LLM HTTP clients (SPEC §7)
+    "httpx==0.29.0",        # WhatsApp Cloud API client (SPEC §7)
+    "anthropic==2.23.0",    # official SDK for the Claude listing-text adapter (SPEC §7)
 ]
 
 [project.optional-dependencies]
