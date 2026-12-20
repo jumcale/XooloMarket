@@ -1,0 +1,84 @@
+# XooloMarket / Suuqa Xoolaha
+
+A mobile-first, bilingual (Somali / English) livestock marketplace for Somaliland.
+Product and technical spec: [docs/SPEC.md](docs/SPEC.md). Build plan and decisions: [docs/PLAN.md](docs/PLAN.md).
+Rules for contributors (human or AI): [CLAUDE.md](CLAUDE.md).
+
+> Demo / sandbox: payments are simulated. No real money moves.
+
+## Stack
+
+- **API:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic.
+- **DB:** PostgreSQL 16 (CI and production). Local dev may use a newer major version, but don't use features newer than 16.
+- **Web:** React 18, TypeScript (strict), Vite, Tailwind v4, shadcn/ui, Vitest.
+
+## Run with Docker
+
+```bash
+cp .env.example .env        # then set POSTGRES_PASSWORD and JWT_SECRET
+docker compose up --build
+```
+
+- Web: http://localhost:5173
+- API: http://localhost:8000 (docs at `/docs` outside production)
+
+## Run without Docker (Windows, macOS, Linux)
+
+Prerequisites: Python 3.12, Node 20.19+ and PostgreSQL 16+ running locally.
+
+1. **Database.** As the Postgres superuser, create a dev role and two databases:
+
+   ```sql
+   CREATE ROLE xoolomarket LOGIN PASSWORD '<choose one>' CREATEDB;
+   CREATE DATABASE xoolomarket OWNER xoolomarket;
+   CREATE DATABASE xoolomarket_test OWNER xoolomarket;
+   ```
+
+2. **Backend.**
+
+   ```bash
+   cd backend
+   python3.12 -m venv .venv          # Windows: py -3.12 -m venv .venv
+   source .venv/bin/activate         # Windows: .venv\Scripts\activate
+   pip install -e ".[dev]"
+   cp ../.env.example .env           # set DATABASE_URL, TEST_DATABASE_URL, JWT_SECRET
+   uvicorn app.main:app --reload
+   ```
+
+   **Windows:** psycopg's async driver can't use Windows' default event loop. Start the API with:
+
+   ```powershell
+   uvicorn app.main:app --reload --loop app.core.loop:selector_loop_factory
+   ```
+
+   Tests and Alembic already pick the right loop.
+
+3. **Frontend.**
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev                      # proxies /api and /media to http://localhost:8000
+   ```
+
+## Checks
+
+| Area | Command (run from the folder) |
+|---|---|
+| Backend lint/format/types | `ruff check . && ruff format --check . && mypy app` |
+| Backend tests (needs Postgres) | `pytest -q` |
+| Frontend | `npm run typecheck && npm run lint && npm test -- --run && npm run build` |
+
+Tests always run against PostgreSQL (`TEST_DATABASE_URL`). Never against SQLite.
+
+## Ops endpoints
+
+`GET /healthz` (liveness) and `GET /readyz` (database reachable) are served at the root, outside `/api/v1`, so container and proxy health checks don't depend on the API version.
+
+## Migrations
+
+```bash
+cd backend
+alembic revision --autogenerate -m "describe change"
+alembic upgrade head
+```

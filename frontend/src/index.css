@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * SPEC §8 palette: warm off-white #faf8f3 base, emerald-800 brand, stone text.
+ * shadcn/ui reads these CSS variables; Tailwind exposes them as bg-background, text-primary, etc.
+ */
+:root {
+  --radius: 1rem;
+  --background: #faf8f3;
+  --foreground: var(--color-stone-900);
+  --card: #ffffff;
+  --card-foreground: var(--color-stone-900);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-stone-900);
+  --primary: var(--color-emerald-800);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-stone-100);
+  --secondary-foreground: var(--color-stone-900);
+  --muted: var(--color-stone-100);
+  --muted-foreground: var(--color-stone-600);
+  --accent: var(--color-emerald-50);
+  --accent-foreground: var(--color-emerald-900);
+  --destructive: var(--color-red-700);
+  --border: var(--color-stone-200);
+  --input: var(--color-stone-300);
+  --ring: var(--color-emerald-700);
+}
+
+.dark {
+  --background: var(--color-stone-950);
+  --foreground: var(--color-stone-100);
+  --card: var(--color-stone-900);
+  --card-foreground: var(--color-stone-100);
+  --popover: var(--color-stone-900);
+  --popover-foreground: var(--color-stone-100);
+  --primary: var(--color-emerald-500);
+  --primary-foreground: var(--color-stone-950);
+  --secondary: var(--color-stone-800);
+  --secondary-foreground: var(--color-stone-100);
+  --muted: var(--color-stone-800);
+  --muted-foreground: var(--color-stone-400);
+  --accent: var(--color-emerald-950);
+  --accent-foreground: var(--color-emerald-100);
+  --destructive: var(--color-red-500);
+  --border: var(--color-stone-800);
+  --input: var(--color-stone-700);
+  --ring: var(--color-emerald-500);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--color-emerald-800);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  /* SPEC §8: no accidental text selection on controls; descriptions opt in with .selectable. */
+  button,
+  a,
+  [role="button"],
+  [role="tab"],
+  label {
+    user-select: none;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+@utility selectable {
+  user-select: text;
+}
+
+@utility section-label {
+  @apply text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+}

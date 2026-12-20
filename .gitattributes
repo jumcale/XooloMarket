@@ -1,0 +1,5 @@
+# Keep LF in the repo and working tree on every OS (Docker, CI and shell scripts expect LF).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
