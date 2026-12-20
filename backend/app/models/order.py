@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, Numeric, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, IdTimestampMixin, enum_check, enum_column
+from app.models.base import Base, EventSeqMixin, IdTimestampMixin, enum_check, enum_column
 from app.models.enums import Currency, OrderStatus, PaymentStatus, Species
 
 
@@ -62,7 +62,7 @@ class Order(IdTimestampMixin, Base):
     seller_payout: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
 
-class OrderEvent(IdTimestampMixin, Base):
+class OrderEvent(EventSeqMixin, IdTimestampMixin, Base):
     __tablename__ = "order_events"
     __table_args__ = (
         enum_check("from_status", OrderStatus, nullable=True),

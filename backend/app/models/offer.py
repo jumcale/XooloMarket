@@ -15,7 +15,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, IdTimestampMixin, enum_check, enum_column
+from app.models.base import Base, EventSeqMixin, IdTimestampMixin, enum_check, enum_column
 from app.models.enums import Currency, OfferStatus
 
 
@@ -71,7 +71,7 @@ class Offer(IdTimestampMixin, Base):
     )
 
 
-class OfferEvent(IdTimestampMixin, Base):
+class OfferEvent(EventSeqMixin, IdTimestampMixin, Base):
     __tablename__ = "offer_events"
 
     offer_id: Mapped[uuid.UUID] = mapped_column(

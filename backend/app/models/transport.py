@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, IdTimestampMixin, enum_check, enum_column
+from app.models.base import Base, EventSeqMixin, IdTimestampMixin, enum_check, enum_column
 from app.models.enums import Currency, DeliveryStatus, Region
 
 
@@ -98,7 +98,7 @@ class DeliveryRequest(IdTimestampMixin, Base):
     )
 
 
-class DeliveryEvent(IdTimestampMixin, Base):
+class DeliveryEvent(EventSeqMixin, IdTimestampMixin, Base):
     __tablename__ = "delivery_events"
     __table_args__ = (
         enum_check("from_status", DeliveryStatus, nullable=True),

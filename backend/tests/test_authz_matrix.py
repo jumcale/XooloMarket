@@ -325,3 +325,55 @@ async def test_admin_dependency(app, client) -> None:  # type: ignore[no-untyped
     admin_token = create_access_token(boss.id).token
     resp = await client.get("/_probe/admin", headers={"Authorization": f"Bearer {admin_token}"})
     assert resp.status_code == 200
+
+
+# --- Endpoint level (Prompt 4): 401 for guests, 404 for outsiders, parties and admin can read ---
+
+WRITE_ENDPOINTS = [
+    ("post", "/api/v1/listings"),
+    ("patch", "/api/v1/listings/{listing}"),
+    ("post", "/api/v1/listings/{listing}/status"),
+    ("get", "/api/v1/listings/{listing}/contact"),
+    ("put", "/api/v1/listings/{listing}/favorite"),
+    ("delete", "/api/v1/listings/{listing}/favorite"),
+    ("post", "/api/v1/listings/{listing}/offers"),
+    ("post", "/api/v1/uploads/images"),
+    ("post", "/api/v1/offers/{offer}/actions"),
+    ("get", "/api/v1/offers/{offer}"),
+    ("get", "/api/v1/orders/{order}"),
+    ("post", "/api/v1/orders/{order}/actions"),
+    ("get", "/api/v1/me/offers"),
+    ("get", "/api/v1/me/orders"),
+    ("get", "/api/v1/me/favorites"),
+]
+
+
+@pytest.mark.usefixtures("clean_db")
+async def test_guests_get_401_on_member_endpoints(client) -> None:  # type: ignore[no-untyped-def]
+    from tests import api_helpers as h
+
+    seller, buyer = await h.member(), await h.member()
+    item = await h.listing(seller)
+    order = await h.order(item, buyer)
+    ids = {"listing": item.id, "offer": order.offer_id, "order": order.id}
+    for method, path in WRITE_ENDPOINTS:
+        resp = await client.request(method, path.format(**ids), json={})
+        assert resp.status_code == 401, (method, path, resp.status_code)
+
+
+@pytest.mark.usefixtures("clean_db")
+async def test_private_trade_resources_are_404_to_outsiders(client) -> None:  # type: ignore[no-untyped-def]
+    from tests import api_helpers as h
+
+    seller, buyer = await h.member(), await h.member()
+    outsider, admin = await h.member(), await h.member("admin")
+    order = await h.order(await h.listing(seller), buyer)
+    for path in (f"/api/v1/offers/{order.offer_id}", f"/api/v1/orders/{order.id}"):
+        assert (await client.get(path, headers=outsider.headers)).status_code == 404
+        for reader in (buyer, seller, admin):
+            assert (await client.get(path, headers=reader.headers)).status_code == 200
+    # An unknown ID looks exactly like someone else's (IDs aren't confirmed to outsiders).
+    unknown = await client.get(f"/api/v1/orders/{uuid.uuid4()}", headers=outsider.headers)
+    assert unknown.status_code == 404
+    mine = await client.get("/api/v1/me/orders", headers=outsider.headers)
+    assert mine.json() == []

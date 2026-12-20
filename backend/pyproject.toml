@@ -17,13 +17,15 @@ dependencies = [
     "PyJWT==2.15.1",        # SPEC §3: signs/verifies the 15-minute access tokens (HS256)
     "slowapi==0.1.10",      # SPEC §1: rate limiting (in-memory, or Redis when REDIS_URL is set)
     "limits==5.8.0",        # slowapi's storage/strategy layer, pinned explicitly
+    "python-multipart==0.0.37",  # FastAPI needs it to parse image uploads (SPEC §6)
+    "httpx==0.29.0",        # WhatsApp Cloud API and LLM HTTP clients (SPEC §7)
 ]
 
 [project.optional-dependencies]
+s3 = ["boto3"]  # only for STORAGE_BACKEND=s3 (SPEC §7); not installed in dev or CI
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
-    "httpx==0.29.0",
     "python-dotenv==1.2.4",
     "ruff==0.17.8",
     "mypy==2.5.0",

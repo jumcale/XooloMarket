@@ -3,7 +3,16 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, MetaData, String, func, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Identity,
+    MetaData,
+    String,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -33,6 +42,13 @@ class IdTimestampMixin:
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), onupdate=func.now(), nullable=True
     )
+
+
+class EventSeqMixin:
+    """Events written in one transaction share created_at (Postgres now() is per transaction),
+    so timelines order by this insertion sequence instead."""
+
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True), nullable=False, index=True)
 
 
 def enum_column(enum_cls: type[StrEnum], **kwargs: Any) -> Mapped[Any]:

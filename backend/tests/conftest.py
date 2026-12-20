@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.db import dispose_engine, get_engine  # noqa: E402
 from app.core.ratelimit import reset_limits  # noqa: E402
+from app.integrations.storage import LocalStorage  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Base  # noqa: E402
 
@@ -73,6 +74,15 @@ async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
 @pytest.fixture(autouse=True)
 def _reset_rate_limits() -> None:
     reset_limits()
+
+
+@pytest.fixture(autouse=True)
+def media_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LocalStorage:
+    """Every test writes uploads to its own temporary folder, never backend/media."""
+    storage = LocalStorage(str(tmp_path / "media"), "/media")
+    for module in ("app.integrations.storage", "app.services.uploads"):
+        monkeypatch.setattr(f"{module}.get_storage", lambda: storage)
+    return storage
 
 
 @pytest.fixture
