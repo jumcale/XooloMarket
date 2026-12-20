@@ -14,6 +14,9 @@ dependencies = [
     "python-json-logger==4.2.0",
     "argon2-cffi==25.1.0",  # SPEC §1: argon2id password hashing
     "Pillow==13.0.0",       # SPEC §6: image re-encoding; also draws seed placeholder photos
+    "PyJWT==2.15.1",        # SPEC §3: signs/verifies the 15-minute access tokens (HS256)
+    "slowapi==0.1.10",      # SPEC §1: rate limiting (in-memory, or Redis when REDIS_URL is set)
+    "limits==5.8.0",        # slowapi's storage/strategy layer, pinned explicitly
 ]
 
 [project.optional-dependencies]

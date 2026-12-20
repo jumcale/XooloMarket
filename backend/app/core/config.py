@@ -3,8 +3,10 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_JWT_SECRET = "change-me-in-env"  # noqa: S105 - placeholder, refused in production
 
 
 class Settings(BaseSettings):
@@ -19,7 +21,7 @@ class Settings(BaseSettings):
     db_pool_size: int = 10
 
     # Auth
-    jwt_secret: SecretStr = SecretStr("change-me-in-env")
+    jwt_secret: SecretStr = SecretStr(_DEFAULT_JWT_SECRET)
     jwt_access_ttl_minutes: int = 15
     refresh_ttl_days: int = 30
     cookie_secure: bool = True
@@ -57,6 +59,16 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.env == "production"
+
+    @model_validator(mode="after")
+    def _production_safety(self) -> "Settings":
+        if self.env == "production":
+            secret = self.jwt_secret.get_secret_value()
+            if secret == _DEFAULT_JWT_SECRET or len(secret) < 32:
+                raise ValueError("JWT_SECRET must be set to a random value of 32+ characters")
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in production")
+        return self
 
 
 @lru_cache

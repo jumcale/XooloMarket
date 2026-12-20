@@ -22,11 +22,14 @@ import httpx  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.db import dispose_engine, get_engine  # noqa: E402
+from app.core.ratelimit import reset_limits  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.models import Base  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -60,9 +63,25 @@ def app() -> FastAPI:
 
 @pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+    # https so the client sends Secure cookies (the refresh cookie is Secure unless COOKIE_SECURE
+    # is false, and CI leaves it at the default).
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
-    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
+    async with httpx.AsyncClient(transport=transport, base_url="https://testserver") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits() -> None:
+    reset_limits()
+
+
+@pytest.fixture
+async def clean_db() -> AsyncIterator[None]:
+    """For API tests: requests commit for real, so empty every table afterwards."""
+    yield
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    async with get_engine().begin() as conn:
+        await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture

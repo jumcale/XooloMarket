@@ -99,6 +99,7 @@ For every item, the "Recommendation" is what I'll do unless you say otherwise.
 | A12 | L | `health_status` and `documents_uploaded` could read as official claims. | Label health as "seller-reported". `documents_uploaded` is admin-set only, with an honest disclaimer. |
 | A13 | L | SLSH bulk orders can exceed the `amount ≤ 1e9` cap (≈ 120 camels at $1,000). | Keep the cap for v1, document it in STATUS, and return 422 `amount_too_large`. |
 | A14 | L | Seed photos must be royalty-free with recorded sources, and fetching them means downloading third-party files. | Generate simple placeholder images with Pillow (species emoji/silhouette on brand colors) unless you provide photos. See Q4. |
+| A16 | M | "Reuse of a revoked refresh token revokes the whole family" also fires when two tabs refresh at the same moment with the same cookie, which would sign the user out everywhere. | A token rotated **less than 30 s ago** that comes back gets 401 `refresh_superseded`. Nothing is issued or revoked, and the client retries with the updated cookie. Later replays still revoke the family. The frontend should also send one refresh at a time (Prompt 6). |
 | A15 | L | The CSP will clash with Recharts/shadcn inline styles. | `style-src 'self' 'unsafe-inline'`, everything else strict. Documented in Prompt 8. |
 
 ---
