@@ -75,6 +75,19 @@ Tests always run against PostgreSQL (`TEST_DATABASE_URL`). Never against SQLite.
 
 `GET /healthz` (liveness) and `GET /readyz` (database reachable) are served at the root, outside `/api/v1`, so container and proxy health checks don't depend on the API version.
 
+## Seed data and the first admin
+
+```bash
+cd backend
+alembic upgrade head
+python -m app.seed                 # dev only; refuses ENV=production; safe to rerun
+python -m app.cli create-admin --email you@example.com --name "Your Name"
+```
+
+The seed creates 1 admin and 8 users, all with the password `xoolomarket-dev` (override it with `SEED_PASSWORD`). It also creates 24 listings across every species and region, offers, orders and deliveries in every state, reviews and 3 procurement requests. The photos are generated placeholders (see `backend/seed_assets/SOURCES.md`).
+
+`create-admin` reads the password from `ADMIN_PASSWORD`, or prompts for it. It never takes the password as an argument, so it can't end up in your shell history.
+
 ## Migrations
 
 ```bash

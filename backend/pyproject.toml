@@ -12,6 +12,8 @@ dependencies = [
     "psycopg[binary]==3.3.10",
     "alembic==1.20.1",
     "python-json-logger==4.2.0",
+    "argon2-cffi==25.1.0",  # SPEC §1: argon2id password hashing
+    "Pillow==13.0.0",       # SPEC §6: image re-encoding; also draws seed placeholder photos
 ]
 
 [project.optional-dependencies]
@@ -39,6 +41,9 @@ extend-exclude = [".venv", "alembic/versions"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "S", "ASYNC", "RUF", "DTZ", "T20"]
 ignore = ["B008"]  # FastAPI's Depends() in defaults is idiomatic
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]

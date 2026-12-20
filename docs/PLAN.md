@@ -60,6 +60,7 @@ For every item, the "Recommendation" is what I'll do unless you say otherwise.
 | D9 | M | The open-request matcher compares free-text `pickup_area` with `service_areas TEXT[]`, so it can't match reliably. | Add `delivery_requests.pickup_region` (one of the 6 regions, defaulting to the listing's region). `service_areas` holds region names, and matching is `pickup_region = ANY(service_areas)`. |
 | D10 | M | Listings have one `title`/`description`, but the AI returns both languages. | Keep single fields. The wizard shows both AI versions and the seller inserts the one they want (or both, Somali first) before saving. |
 | D11 | L | The `marketplace_id` / `order_number` generators aren't specified. | `XLM-{SPECIES}-{6-digit global sequence}` from a Postgres sequence. `XM-{EAT date}-{6 random Crockford base32}` with retry on a unique violation. |
+| D13 | L | `transporter_profiles.base_rate` / `rate_per_km` have no currency. | Added `transporter_profiles.currency` (default USD), like every other money column. |
 | D12 | L | `listing_photos` has no thumbnail key. | Derive it by convention: `{key}.webp` for the full image and `{key}_thumb.webp` for the thumbnail. |
 
 ### 2.4 State-machine gaps
