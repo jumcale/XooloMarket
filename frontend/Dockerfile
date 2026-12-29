@@ -11,7 +11,7 @@ FROM dev AS build
 RUN npm run build
 
 FROM caddy:2-alpine AS prod
-RUN adduser -D -u 10001 web && mkdir -p /srv/media && chown -R web /data /config
+RUN adduser -D -u 10001 web && mkdir -p /srv/media && chown -R web /data /config /srv/media
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv/web
 USER web

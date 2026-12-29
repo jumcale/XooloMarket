@@ -79,7 +79,13 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - media:/srv/media:ro
+      # nocopy: Docker would otherwise give the still empty volume this image's folder owner (root)
+      # when this container starts, and the API could no longer save photos.
+      - type: volume
+        source: media
+        target: /srv/media
+        read_only: true
+        volume: { nocopy: true }
       - caddy_data:/data # certificates: keep this volume
       - caddy_config:/config
     networks: [edge]
