@@ -246,3 +246,49 @@ async def test_unhandled_database_error_logs_where_but_not_what(log_output: io.S
     assert "sqlalchemy.exc.IntegrityError" in record["exc_info"]
     assert "in boom" in record["exc_info"]  # still enough to find the bug
     assert "builtins.ValueError" in record["exc_info"]
+
+
+async def test_server_error_can_be_traced_by_its_request_id(
+    client: httpx.AsyncClient, log_output: io.StringIO, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ID a user can report is in the response and in the log entry with the traceback."""
+
+    async def broken(*_: Any, **__: Any) -> None:
+        raise RuntimeError("private.person@example.test")
+
+    monkeypatch.setattr("app.services.listings.detail", broken)
+    item = await h.listing(await h.member())
+    resp = await client.get(f"/api/v1/listings/{item.id}", headers={"X-Request-ID": "report-me-1"})
+    assert (resp.status_code, h.code(resp)) == (500, "internal_error")
+    assert resp.headers["x-request-id"] == "report-me-1"
+    assert resp.headers["x-content-type-options"] == "nosniff"
+
+    text = log_output.getvalue()
+    assert "private.person" not in text
+    entries = [json.loads(x) for x in text.splitlines() if "report-me-1" in x]
+    assert sorted(e["message"] for e in entries) == ["request", "unhandled_error"]
+    error = next(e for e in entries if e["message"] == "unhandled_error")
+    assert "in broken" in error["exc_info"]
+
+
+async def test_error_after_the_response_started_is_logged_and_raised(
+    log_output: io.StringIO,
+) -> None:
+    from app.core.errors import UnhandledErrorMiddleware
+
+    sent: list[Any] = []
+
+    async def half_done(scope: Any, receive: Any, send: Any) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        raise RuntimeError("broke halfway")
+
+    async def send(message: Any) -> None:
+        sent.append(message)
+
+    async def receive() -> Any:
+        return {"type": "http.request"}
+
+    with pytest.raises(RuntimeError):
+        await UnhandledErrorMiddleware(half_done)({"type": "http"}, receive, send)
+    assert len(sent) == 1  # no second response start
+    assert "unhandled_error" in log_output.getvalue()

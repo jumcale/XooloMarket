@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger("app.errors")
 
@@ -87,9 +88,44 @@ async def _validation_error_handler(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
-async def _unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
-    logger.exception("unhandled_error", extra={"error_type": type(exc).__name__})
+def _internal_error(exc: Exception) -> JSONResponse:
+    logger.error("unhandled_error", exc_info=exc, extra={"error_type": type(exc).__name__})
     return JSONResponse(error_body("internal_error", "Internal server error"), status_code=500)
+
+
+async def _unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
+    return _internal_error(exc)
+
+
+class UnhandledErrorMiddleware:
+    """Turns an unexpected exception into the 500 response while the request ID is still known.
+
+    Starlette runs its own handler for `Exception` outside all other middleware, so there the log
+    entry has no request ID and the response has neither that ID nor the security headers. That
+    handler stays as the last resort for errors in the middleware itself.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_wrapper)
+        except Exception as exc:
+            response = _internal_error(exc)
+            if started:
+                raise  # too late for another response: let the server drop the connection
+            await response(scope, receive, send)
 
 
 def register_error_handlers(app: FastAPI) -> None:

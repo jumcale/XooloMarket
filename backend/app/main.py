@@ -13,7 +13,7 @@ from app.api import health
 from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.core.db import dispose_engine
-from app.core.errors import register_error_handlers
+from app.core.errors import UnhandledErrorMiddleware, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestIdMiddleware
 from app.core.security_headers import BodySizeLimitMiddleware, SecurityHeadersMiddleware
@@ -39,8 +39,9 @@ def create_app() -> FastAPI:
         openapi_url=None if settings.is_production else "/openapi.json",
     )
 
-    # Innermost first: later middleware wraps earlier ones, so a 413 still gets CORS headers,
-    # security headers and a request ID.
+    # Innermost first: later middleware wraps earlier ones, so a 413 or a 500 still gets CORS
+    # headers, security headers and a request ID.
+    app.add_middleware(UnhandledErrorMiddleware)
     app.add_middleware(
         BodySizeLimitMiddleware,
         default=settings.max_json_body_bytes,
