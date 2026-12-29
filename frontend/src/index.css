@@ -24,8 +24,9 @@
   --accent: var(--color-emerald-50);
   --accent-foreground: var(--color-emerald-900);
   --destructive: var(--color-red-700);
+  --destructive-foreground: #ffffff;
   --border: var(--color-stone-200);
-  --input: var(--color-stone-300);
+  --input: var(--color-stone-500);
   --ring: var(--color-emerald-700);
 }
 
@@ -44,9 +45,10 @@
   --muted-foreground: var(--color-stone-400);
   --accent: var(--color-emerald-950);
   --accent-foreground: var(--color-emerald-100);
-  --destructive: var(--color-red-500);
+  --destructive: var(--color-red-400);
+  --destructive-foreground: var(--color-stone-950);
   --border: var(--color-stone-800);
-  --input: var(--color-stone-700);
+  --input: var(--color-stone-500);
   --ring: var(--color-emerald-500);
 }
 
@@ -66,6 +68,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

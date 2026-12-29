@@ -1,12 +1,26 @@
-// Placeholder shell for Prompt 1. i18n (t()), routing and layout arrive in Prompt 6; until then this
-// page shows only the brand name, which is the same in both languages.
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
+import { useState } from "react";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+
+import { createQueryClient } from "@/api/queryClient";
+import { AuthProvider } from "@/features/auth/AuthProvider";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { routes } from "@/routes/routes";
+
+const router = createBrowserRouter(routes);
+
 export default function App() {
+  const [queryClient] = useState(createQueryClient);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center px-4">
-      <div className="rounded-2xl border border-stone-200 bg-card p-6 text-center">
-        <p className="section-label">XooloMarket</p>
-        <h1 className="mt-2 text-2xl font-semibold text-primary">Suuqa Xoolaha</h1>
-      </div>
-    </main>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="xm-theme">
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider>
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        </LanguageProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }

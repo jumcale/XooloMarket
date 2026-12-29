@@ -12,13 +12,21 @@ dependencies = [
     "psycopg[binary]==3.3.10",
     "alembic==1.20.1",
     "python-json-logger==4.2.0",
+    "argon2-cffi==25.1.0",  # SPEC §1: argon2id password hashing
+    "Pillow==13.0.0",       # SPEC §6: image re-encoding; also draws seed placeholder photos
+    "PyJWT==2.15.1",        # SPEC §3: signs/verifies the 15-minute access tokens (HS256)
+    "slowapi==0.1.10",      # SPEC §1: rate limiting (in-memory, or Redis when REDIS_URL is set)
+    "limits==5.8.0",        # slowapi's storage/strategy layer, pinned explicitly
+    "python-multipart==0.0.37",  # FastAPI needs it to parse image uploads (SPEC §6)
+    "httpx==0.29.0",        # WhatsApp Cloud API client (SPEC §7)
+    "anthropic==2.23.0",    # official SDK for the Claude listing-text adapter (SPEC §7)
 ]
 
 [project.optional-dependencies]
+s3 = ["boto3"]  # only for STORAGE_BACKEND=s3 (SPEC §7); not installed in dev or CI
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
-    "httpx==0.29.0",
     "python-dotenv==1.2.4",
     "ruff==0.17.8",
     "mypy==2.5.0",
@@ -39,6 +47,9 @@ extend-exclude = [".venv", "alembic/versions"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "S", "ASYNC", "RUF", "DTZ", "T20"]
 ignore = ["B008"]  # FastAPI's Depends() in defaults is idiomatic
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]

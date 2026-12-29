@@ -20,12 +20,14 @@ class AppError(Exception):
         message: str,
         status_code: int = 400,
         details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status_code = status_code
         self.details = details or {}
+        self.headers = headers
 
 
 def error_body(code: str, message: str, details: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -48,7 +50,11 @@ _HTTP_CODES: dict[int, str] = {
 async def _app_error_handler(_: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, AppError):  # pragma: no cover - registered for this type only
         raise exc
-    return JSONResponse(error_body(exc.code, exc.message, exc.details), status_code=exc.status_code)
+    return JSONResponse(
+        error_body(exc.code, exc.message, exc.details),
+        status_code=exc.status_code,
+        headers=exc.headers,
+    )
 
 
 async def _http_error_handler(_: Request, exc: Exception) -> JSONResponse:
@@ -91,3 +97,21 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(Exception, _unhandled_error_handler)
+
+
+# Common errors raised from services (CLAUDE.md rule 9: stable codes the frontend translates).
+
+
+def not_authenticated(code: str = "not_authenticated") -> AppError:
+    return AppError(
+        code, "Authentication required", status_code=401, headers={"WWW-Authenticate": "Bearer"}
+    )
+
+
+def not_found(code: str = "not_found") -> AppError:
+    """Also used when a non-party asks for a private resource (SPEC §4: 404, not 403)."""
+    return AppError(code, "Not found", status_code=404)
+
+
+def forbidden(code: str = "forbidden") -> AppError:
+    return AppError(code, "You are not allowed to do this", status_code=403)

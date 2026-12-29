@@ -75,6 +75,40 @@ Tests always run against PostgreSQL (`TEST_DATABASE_URL`). Never against SQLite.
 
 `GET /healthz` (liveness) and `GET /readyz` (database reachable) are served at the root, outside `/api/v1`, so container and proxy health checks don't depend on the API version.
 
+## Seed data and the first admin
+
+```bash
+cd backend
+alembic upgrade head
+python -m app.seed                 # dev only; refuses ENV=production; safe to rerun
+python -m app.cli create-admin --email you@example.com --name "Your Name"
+```
+
+The seed creates 1 admin and 8 users, all with the password `xoolomarket-dev` (override it with `SEED_PASSWORD`). It also creates 24 listings across every species and region, offers, orders and deliveries in every state, reviews and 3 procurement requests. The photos are generated placeholders (see `backend/seed_assets/SOURCES.md`).
+
+`create-admin` reads the password from `ADMIN_PASSWORD`, or prompts for it. It never takes the password as an argument, so it can't end up in your shell history.
+
+## Generated API types (frontend)
+
+`frontend/src/api/generated/schema.ts` holds TypeScript types generated from the API's OpenAPI schema. Never edit it by hand. Regenerate it whenever an endpoint or schema changes:
+
+```bash
+cd backend && python scripts/export_openapi.py   # with the backend venv active; no DB needed
+cd ../frontend && npm run gen:api                 # openapi.json -> schema.ts (openapi-typescript)
+```
+
+Commit both `openapi.json` and `schema.ts`, so frontend changes show up in review next to the API change that caused them.
+
+## Languages
+
+All UI text lives in `frontend/src/i18n/so.json` (default) and `en.json`, with identical keys. TypeScript and Vitest check that the keys and placeholders match. `backend/tests/test_i18n_coverage.py` fails if the API gains an error code or notification type that isn't translated.
+
+The Somali text was written by an AI and needs a review by a native speaker before launch.
+
+## AI listing text (optional)
+
+Set `LLM_PROVIDER=anthropic` and `LLM_API_KEY` in `backend/.env` to turn on the writing assistant. Optionally set `LLM_MODEL`, which defaults to `claude-opus-5-5`. With no key, `POST /api/v1/listings/ai-text` returns 503 `ai_unavailable` and the UI hides the button. Each user gets 20 calls per day. The tests mock the HTTP layer and never call the real API, so this feature hasn't been verified against the live API yet.
+
 ## Migrations
 
 ```bash
