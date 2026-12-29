@@ -45,7 +45,7 @@ describe("login", () => {
     await fillLogin("wrong-password");
     expect(await screen.findByText("Iimaylka ama furaha sirta ah ayaa khaldan.")).toBeVisible();
 
-    await userEvent.click(screen.getByRole("button", { name: "U beddel Ingiriis" }));
+    await userEvent.click(screen.getByRole("button", { name: "EN: U beddel Ingiriis" }));
     expect(screen.getByRole("alert")).toHaveTextContent("The email or password is incorrect.");
     expect(document.documentElement.lang).toBe("en");
     expect(localStorage.getItem("xm-lang")).toBe("en");
@@ -80,7 +80,7 @@ describe("register", () => {
     await userEvent.selectOptions(screen.getByLabelText("Luqadda aad door bidayso"), "en");
     await userEvent.click(screen.getByRole("button", { name: "Samee akoon" }));
 
-    await screen.findByRole("button", { name: "Account menu" });
+    await screen.findByRole("button", { name: /Account menu/ });
     expect(calls.find((c) => c.path.endsWith("/register"))?.body).toMatchObject({
       preferred_lang: "en",
     });
@@ -92,7 +92,7 @@ describe("session", () => {
     localStorage.setItem("xm-lang", "so");
     mockApi(asUser({ preferred_lang: "en" }));
     renderApp("/");
-    await screen.findByRole("button", { name: "Menu-ga akoonka" });
+    await screen.findByRole("button", { name: /Menu-ga akoonka/ });
   });
 
   it("signs out, clears cached data and says so", async () => {
@@ -101,7 +101,7 @@ describe("session", () => {
       "POST /api/v1/auth/logout": () => new Response(null, { status: 204 }),
     });
     const { queryClient } = renderApp("/");
-    await userEvent.click(await screen.findByRole("button", { name: "Menu-ga akoonka" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Menu-ga akoonka/ }));
     queryClient.setQueryData(["private"], "secret");
     await userEvent.click(await screen.findByRole("menuitem", { name: "Ka bax" }));
 
@@ -119,7 +119,7 @@ describe("session", () => {
       },
     });
     renderApp("/");
-    await userEvent.click(await screen.findByRole("button", { name: "Menu-ga akoonka" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Menu-ga akoonka/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Ka bax" }));
     expect(await screen.findByText(/XooloMarket lama gaadhi karo/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Gal" })).not.toBeInTheDocument();

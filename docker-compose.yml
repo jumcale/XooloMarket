@@ -1,5 +1,5 @@
 # Local development stack: postgres (16, matching CI and production), api and web.
-# Reads secrets from the root .env (copy .env.example). Production config comes in Prompt 8.
+# Reads secrets from the root .env (copy .env.example). Production: docker-compose.prod.yml.
 services:
   postgres:
     image: postgres:16
@@ -19,7 +19,9 @@ services:
       retries: 10
 
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      target: dev
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://xoolomarket:${POSTGRES_PASSWORD}@postgres:5432/xoolomarket
@@ -33,7 +35,9 @@ services:
         condition: service_healthy
 
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: dev
     environment:
       VITE_API_PROXY_TARGET: http://api:8000
     volumes:

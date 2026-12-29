@@ -13,9 +13,11 @@ from app.api import health
 from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.core.db import dispose_engine
-from app.core.errors import register_error_handlers
+from app.core.errors import UnhandledErrorMiddleware, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestIdMiddleware
+from app.core.security_headers import BodySizeLimitMiddleware, SecurityHeadersMiddleware
+from app.services.uploads import MAX_UPLOAD_BYTES
 
 
 @asynccontextmanager
@@ -37,6 +39,15 @@ def create_app() -> FastAPI:
         openapi_url=None if settings.is_production else "/openapi.json",
     )
 
+    # Innermost first: later middleware wraps earlier ones, so a 413 or a 500 still gets CORS
+    # headers, security headers and a request ID.
+    app.add_middleware(UnhandledErrorMiddleware)
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        default=settings.max_json_body_bytes,
+        # The multipart envelope around an image needs a little room of its own.
+        by_path={"/api/v1/uploads/images": MAX_UPLOAD_BYTES + 64 * 1024},
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
@@ -44,6 +55,9 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-Request-ID"],
         expose_headers=["X-Request-ID"],
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware, hsts=settings.is_production, docs_path=app.docs_url
     )
     # Added last so it is outermost: every response, including CORS and errors, gets an ID.
     app.add_middleware(RequestIdMiddleware)
@@ -55,7 +69,7 @@ def create_app() -> FastAPI:
     if settings.storage_backend == "local":
         # Some OSes (e.g. Windows) don't map .webp, which would serve images as octet-stream.
         mimetypes.add_type("image/webp", ".webp")
-        # Dev only: production serves files from S3 or the reverse proxy (Prompt 8).
+        # In production Caddy serves these files itself, or STORAGE_BACKEND=s3 is set.
         media = Path(settings.media_root)
         media.mkdir(parents=True, exist_ok=True)
         app.mount(settings.media_url_prefix, StaticFiles(directory=media), name="media")

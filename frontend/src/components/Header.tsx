@@ -43,6 +43,7 @@ function AccountMenu({ user }: { user: CurrentUser }) {
   const { t } = useLanguage();
   const { signOut } = useAuth();
   const navigate = useNavigate();
+  const letters = initials(user.full_name);
 
   const handleSignOut = () => {
     signOut().then(
@@ -57,12 +58,12 @@ function AccountMenu({ user }: { user: CurrentUser }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t("nav.account")}>
+        <Button variant="ghost" size="icon" aria-label={`${letters}: ${t("nav.account")}`}>
           <span
             aria-hidden
             className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
           >
-            {initials(user.full_name)}
+            {letters}
           </span>
         </Button>
       </DropdownMenuTrigger>

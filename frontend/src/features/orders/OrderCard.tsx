@@ -84,8 +84,8 @@ export function OrderCard({ order }: { order: Order }) {
             </div>
           </>
         )}
-        <p className="text-muted-foreground">{t("orders.demo")}</p>
       </dl>
+      <p className="text-sm text-muted-foreground">{t("orders.demo")}</p>
       {order.has_active_delivery && (
         <p className="flex gap-2 rounded-xl bg-muted px-3 py-2 text-sm">
           <Truck aria-hidden className="mt-0.5 size-4 shrink-0" />

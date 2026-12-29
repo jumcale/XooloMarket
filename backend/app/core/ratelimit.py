@@ -15,6 +15,10 @@ from app.core.errors import AppError
 # PLAN A4.
 LOGIN_LIMIT = "5/minute"  # per IP + email (SPEC §3)
 REGISTER_LIMIT = "10/hour"  # per IP
+UPLOAD_LIMIT = "100/hour"  # per user: decoding images is the most expensive thing we do
+# Per user, on top of the daily quota: failed calls are refunded there, so without this a client
+# could retry against the paid API without end.
+AI_BURST_LIMIT = "10/minute"
 
 _limiter: Limiter | None = None
 
@@ -33,7 +37,7 @@ def get_limiter() -> Limiter:
 
 def client_ip(request: Request) -> str:
     # Behind the production proxy, uvicorn's --proxy-headers sets request.client from
-    # X-Forwarded-For (configured in Prompt 8); never trust that header directly here.
+    # X-Forwarded-For (see backend/Dockerfile); never trust that header directly here.
     return request.client.host if request.client else "unknown"
 
 

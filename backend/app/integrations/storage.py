@@ -72,8 +72,9 @@ class LocalStorage:
 
 class S3Storage:
     """Any S3-compatible store (R2, MinIO, Spaces). Requires the optional `boto3` dependency
-    (`pip install -e ".[s3]"`). Objects are public-read when S3_PUBLIC_BASE_URL is set; otherwise
-    URLs are presigned for 1 hour. Not exercised by the test suite: verify against your provider."""
+    (`pip install -e ".[s3]"`). With S3_PUBLIC_BASE_URL set, URLs point there and the bucket must
+    allow public reads through its policy (no per-object ACLs: R2 and new AWS buckets refuse them).
+    Otherwise URLs are presigned for 1 hour. Tested against a fake client only."""
 
     def __init__(self, settings: Settings) -> None:
         try:
@@ -99,14 +100,12 @@ class S3Storage:
         )
 
     async def put(self, name: str, data: bytes, content_type: str) -> None:
-        extra = {"ACL": "public-read"} if self.public_base else {}
         await asyncio.to_thread(
             self.client.put_object,
             Bucket=self.bucket,
             Key=name,
             Body=data,
             ContentType=content_type,
-            **extra,
         )
 
     async def get(self, name: str) -> bytes | None:

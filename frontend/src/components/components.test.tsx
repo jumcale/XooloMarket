@@ -70,7 +70,7 @@ describe("layout", () => {
   it("offers Admin to admins only", async () => {
     mockApi(asUser());
     renderApp("/");
-    await screen.findByRole("button", { name: "Menu-ga akoonka" });
+    await screen.findByRole("button", { name: /Menu-ga akoonka/ });
     expect(screen.queryByRole("link", { name: "Maamul" })).not.toBeInTheDocument();
   });
 

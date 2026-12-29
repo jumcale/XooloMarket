@@ -38,6 +38,7 @@ docker-compose.yml  postgres, api, web
 - Lint/format/types: `ruff check . && ruff format --check . && mypy app`
 - Frontend dev: `cd frontend && npm run dev`
 - Frontend checks: `npm run typecheck && npm run lint && npm test -- --run && npm run build`
+- Browser tests: `cd frontend && npm run e2e` (starts its own API and database; uses installed Chrome)
 - Everything: `docker compose up --build`
 
 If Docker isn't available in this environment, install PostgreSQL 16 directly and point `DATABASE_URL` at it. **Never switch tests to SQLite:** row locking and NUMERIC behavior differ, and the concurrency tests depend on PostgreSQL.

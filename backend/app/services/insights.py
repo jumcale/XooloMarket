@@ -8,6 +8,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
+from app.core.ratelimit import AI_BURST_LIMIT, enforce
 from app.integrations.llm import LLMError, get_llm_client
 from app.lib.ids import business_today
 from app.models import (
@@ -177,6 +178,7 @@ async def ai_listing_text(db: AsyncSession, actor: User, data: AiTextIn) -> AiTe
     client = get_llm_client()
     if client is None:
         raise AppError("ai_unavailable", "The writing assistant is not available", 503)
+    enforce(AI_BURST_LIMIT, "ai-text", str(actor.id))
     if not await _take_quota(db, actor.id):
         raise AppError(
             "ai_quota_exceeded",

@@ -1,0 +1,106 @@
+# Production on one server. See DEPLOY.md.
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+name: xoolomarket
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    # Error details quote the row ("Key (email)=(...) already exists"), so keep them out of the log.
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    environment:
+      POSTGRES_USER: xoolomarket
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: xoolomarket
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xoolomarket -d xoolomarket"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Runs once per deploy. The API starts only if it succeeds.
+  migrate:
+    image: xoolomarket-api
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment: &api-environment
+      ENV: production
+      DATABASE_URL: postgresql+psycopg://xoolomarket:${POSTGRES_PASSWORD}@postgres:5432/xoolomarket
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      COOKIE_SECURE: "true"
+      FRONTEND_ORIGIN: https://${SITE_ADDRESS:?set SITE_ADDRESS}
+      MEDIA_ROOT: /data/media
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: xoolomarket-api
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env.production
+    environment: *api-environment
+    volumes:
+      - media:/data/media
+    networks: [data, edge]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as r; r.urlopen('http://localhost:8000/readyz', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: "5" }
+
+  web:
+    image: xoolomarket-web
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+      MEDIA_ORIGIN: ${MEDIA_ORIGIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # nocopy: Docker would otherwise give the still empty volume this image's folder owner (root)
+      # when this container starts, and the API could no longer save photos.
+      - type: volume
+        source: media
+        target: /srv/media
+        read_only: true
+        volume: { nocopy: true }
+      - caddy_data:/data # certificates: keep this volume
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *logging
+
+networks:
+  data:
+    internal: true # no route out, and nothing outside can reach the database
+  edge:
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:
