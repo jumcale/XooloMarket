@@ -699,6 +699,15 @@ class Seeder:
                 **_enum_values(fields),
             )  # fmt: skip
 
+    async def _offer_params(self, key: str, listing_key: str) -> dict[str, str]:
+        """The same params services/offers.py puts on offer notifications."""
+        offer = await self.s.get_one(Offer, sid(f"offer:{key}"))
+        return {
+            "listing_title": self.listings[listing_key].title,
+            "amount": str(offer.counter_amount or offer.amount),
+            "currency": offer.currency,
+        }
+
     async def seed_engagement(self) -> None:
         faadumo, yusuf = self.users["buyer_faadumo"], self.users["buyer_yusuf"]
         favorites = [
@@ -714,12 +723,12 @@ class Seeder:
         await self.add(
             Notification, "notification:0", user_id=self.users["seller_cali"].id,
             type="offer_received", link="/offers",
-            params={"listing_title": self.listings["listing_camel_sool"].title},
+            params=await self._offer_params("of_pending", "listing_camel_sool"),
         )  # fmt: skip
         await self.add(
             Notification, "notification:1", user_id=yusuf.id, type="offer_countered",
             link="/offers", read_at=datetime.now(UTC),
-            params={"listing_title": self.listings["listing_cattle_sool"].title},
+            params=await self._offer_params("of_countered", "listing_cattle_sool"),
         )  # fmt: skip
         await self.add(
             Report, "report:0", reporter_id=faadumo.id, target_type="listing",

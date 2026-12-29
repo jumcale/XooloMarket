@@ -99,6 +99,12 @@ cd ../frontend && npm run gen:api                 # openapi.json -> schema.ts (o
 
 Commit both `openapi.json` and `schema.ts`, so frontend changes show up in review next to the API change that caused them.
 
+## Languages
+
+All UI text lives in `frontend/src/i18n/so.json` (default) and `en.json`, with identical keys. TypeScript and Vitest check that the keys and placeholders match. `backend/tests/test_i18n_coverage.py` fails if the API gains an error code or notification type that isn't translated.
+
+The Somali text was written by an AI and needs a review by a native speaker before launch.
+
 ## AI listing text (optional)
 
 Set `LLM_PROVIDER=anthropic` and `LLM_API_KEY` in `backend/.env` to turn on the writing assistant. Optionally set `LLM_MODEL`, which defaults to `claude-opus-5-5`. With no key, `POST /api/v1/listings/ai-text` returns 503 `ai_unavailable` and the UI hides the button. Each user gets 20 calls per day. The tests mock the HTTP layer and never call the real API, so this feature hasn't been verified against the live API yet.

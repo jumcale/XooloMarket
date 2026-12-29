@@ -103,6 +103,8 @@ For every item, the "Recommendation" is what I'll do unless you say otherwise.
 | A17 | L | `verified_only` in browse isn't defined. | A listing counts as verified when an admin has set `veterinarian_verified` **or** `inspection_completed` on it. Seller-level flags show as badges but don't filter. |
 | A18 | M | Events written in one transaction share Postgres's `now()`, so pay_demo's two order events had no defined order. | Migration 0002 adds a `seq` identity column to offer, order and delivery events, and timelines are sorted by it. |
 | A19 | L | When two people accept the last unit at once, SPEC expects the loser to get `listing_unavailable`. But selling the last unit also expires the other open offers (S4), so the loser usually sees `invalid_transition` (its offer is now expired). | Both are 409 and exactly one order is created. The stock re-check path (`listing_unavailable`) is tested separately with partial stock. The UI treats both codes as "no longer available". |
+| A20 | L | SPEC puts the desktop nav at 1024 px, but an admin's seven Somali links don't fit beside the logo there. | The bottom tabs still end at 1024 px. The menu button stays until 1280 px, where the inline links take over. |
+| A21 | L | `/admin` isn't clear about guests: login redirect or 403? | Everyone who isn't an admin, guests included, sees the bilingual 403 page (as Prompt 8's negative test expects). |
 | A15 | L | The CSP will clash with Recharts/shadcn inline styles. | `style-src 'self' 'unsafe-inline'`, everything else strict. Documented in Prompt 8. |
 
 ---
