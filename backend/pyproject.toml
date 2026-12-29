@@ -23,7 +23,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-s3 = ["boto3"]  # only for STORAGE_BACKEND=s3 (SPEC §7); not installed in dev or CI
+s3 = ["boto3>=1.40,<2"]   # only for STORAGE_BACKEND=s3 (SPEC §7); not installed in dev or CI
+redis = ["limits[redis]==5.8.0"]  # only for REDIS_URL, needed once the API runs as several processes
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",

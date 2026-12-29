@@ -10,7 +10,12 @@ _DEFAULT_JWT_SECRET = "change-me-in-env"  # noqa: S105 - placeholder, refused in
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        env_ignore_empty=True,  # "S3_REGION=" in a .env file means unset, not ""
+    )
 
     env: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
@@ -51,9 +56,8 @@ class Settings(BaseSettings):
     whatsapp_phone_number_id: str | None = None
     whatsapp_graph_version: str | None = None
 
-    # Request limits
+    # Request limits (images have their own fixed limit, services/uploads.py)
     max_json_body_bytes: int = Field(default=1_048_576)
-    max_upload_bytes: int = Field(default=8 * 1_048_576)
 
     @property
     def is_production(self) -> bool:

@@ -12,10 +12,12 @@ from dataclasses import dataclass
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.errors import AppError
+from app.core.ratelimit import UPLOAD_LIMIT, enforce
 from app.integrations.storage import full_name, get_storage, image_urls, thumb_name
 from app.models import User
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+IMAGE_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_SIDE = 1600
 THUMB_SIDE = 400
 MAX_PHOTOS_PER_LISTING = 8
@@ -45,7 +47,8 @@ def sniff_format(head: bytes) -> str | None:
 
 
 def _reencode(data: bytes, max_side: int) -> tuple[bytes, int, int]:
-    with Image.open(io.BytesIO(data)) as src:
+    # Only the decoders we need: Pillow supports dozens of formats, each one attack surface.
+    with Image.open(io.BytesIO(data), formats=IMAGE_FORMATS) as src:
         src.load()
         img = ImageOps.exif_transpose(src)  # apply camera rotation before the EXIF is dropped
         img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
@@ -72,6 +75,7 @@ def process_image(data: bytes) -> tuple[tuple[bytes, int, int], tuple[bytes, int
 
 async def store_image(actor: User, data: bytes) -> StoredImage:
     """Process and store one image under the uploader's prefix (PLAN D5)."""
+    enforce(UPLOAD_LIMIT, "upload", str(actor.id))
     full, thumb = await asyncio.to_thread(process_image, data)
     key = f"uploads/{actor.id}/{uuid.uuid4().hex}"
     storage = get_storage()
@@ -92,5 +96,5 @@ async def image_size(storage_key: str) -> tuple[int, int] | None:
     data = await get_storage().get(full_name(storage_key))
     if data is None:
         return None
-    with Image.open(io.BytesIO(data)) as img:
+    with Image.open(io.BytesIO(data), formats=IMAGE_FORMATS) as img:
         return img.width, img.height

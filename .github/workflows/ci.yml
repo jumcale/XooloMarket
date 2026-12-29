@@ -65,3 +65,72 @@ jobs:
       - run: npm run lint
       - run: npm test -- --run
       - run: npm run build
+
+  # Builds the production containers exactly as DEPLOY.md does and sells an animal through them.
+  production-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE: docker compose -f docker-compose.prod.yml --env-file .env.production
+      E2E_BASE_URL: https://localhost
+      E2E_ADMIN_EMAIL: admin@e2e.test
+      E2E_ADMIN_PASSWORD: ci-only-admin-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Configure
+        run: |
+          sed -e "s/^SITE_ADDRESS=.*/SITE_ADDRESS=localhost/" \
+              -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" \
+              -e "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" \
+              .env.production.example > .env.production
+      - name: Start
+        run: $COMPOSE up -d --build --wait --wait-timeout 180 postgres api web
+      - name: Create the admin
+        run: |
+          $COMPOSE exec -T -e ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD" api \
+            python -m app.cli create-admin --email "$E2E_ADMIN_EMAIL" --name "E2E Admin"
+      - name: Containers don't run as root, and only the proxy is reachable
+        run: |
+          test "$($COMPOSE exec -T api id -u)" = 10001
+          test "$($COMPOSE exec -T web id -u)" = 10001
+          curl -sSk -o /dev/null -D - https://localhost/ | tee headers.txt
+          grep -qi "^content-security-policy: default-src 'self'" headers.txt
+          grep -qi "^strict-transport-security:" headers.txt
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/assets/missing.js)" = 404
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/docs)" = 200 # the web app's own 404 page
+          ! curl -s --max-time 3 http://localhost:8000/healthz
+      - name: Browser tests
+        working-directory: frontend
+        run: |
+          npm ci --no-fund --no-audit
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: No personal data in the logs
+        run: |
+          $COMPOSE logs --no-color > logs.txt
+          test "$(wc -l < logs.txt)" -gt 100
+          ! grep -nE "e2e\.test|252634112233|252637654321|Xerada|Hidden pen" logs.txt
+      - name: Backup and restore, as in DEPLOY.md
+        run: |
+          $COMPOSE exec -T postgres pg_dump -U xoolomarket -Fc xoolomarket > db.dump
+          $COMPOSE exec -T api tar -C /data -cf - media > media.tar
+          tar -tf media.tar | grep -q "\.webp$"
+          $COMPOSE stop api web
+          $COMPOSE exec -T postgres pg_restore -U xoolomarket -d xoolomarket --clean --if-exists < db.dump
+          $COMPOSE up -d --wait --wait-timeout 120 postgres api web
+          curl -fsSk https://localhost/readyz
+      - name: Logs on failure
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7

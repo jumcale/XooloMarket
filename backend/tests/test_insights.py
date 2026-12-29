@@ -10,6 +10,7 @@ import httpx2
 import pytest
 
 from app.core.db import get_sessionmaker
+from app.core.ratelimit import reset_limits
 from app.integrations import llm
 from app.models import Listing
 from app.services import insights
@@ -208,9 +209,11 @@ async def test_ai_text_daily_quota(
     monkeypatch.setattr(insights, "get_llm_client", lambda: fake)
     user = await h.member()
     for i in range(insights.AI_DAILY_LIMIT):
+        reset_limits()  # the per-minute limit has its own test
         resp = await client.post("/api/v1/listings/ai-text", json=AI_BODY, headers=user.headers)
         assert resp.status_code == 200, resp.text
         assert resp.json()["remaining_today"] == insights.AI_DAILY_LIMIT - i - 1
+    reset_limits()
     over = await client.post("/api/v1/listings/ai-text", json=AI_BODY, headers=user.headers)
     assert (over.status_code, h.code(over)) == (429, "ai_quota_exceeded")
     assert len(fake.calls) == insights.AI_DAILY_LIMIT  # the 21st never reached the provider
@@ -228,11 +231,27 @@ async def test_failed_ai_calls_do_not_use_quota(
     monkeypatch.setattr(insights, "get_llm_client", lambda: FakeWriter(fail=True))
     user = await h.member()
     for _ in range(insights.AI_DAILY_LIMIT + 3):
+        reset_limits()
         resp = await client.post("/api/v1/listings/ai-text", json=AI_BODY, headers=user.headers)
         assert (resp.status_code, h.code(resp)) == (502, "ai_failed")
     monkeypatch.setattr(insights, "get_llm_client", lambda: FakeWriter())
     ok = await client.post("/api/v1/listings/ai-text", json=AI_BODY, headers=user.headers)
     assert ok.json()["remaining_today"] == insights.AI_DAILY_LIMIT - 1
+
+
+async def test_ai_text_burst_limit_covers_refunded_failures(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Failed calls don't use the daily quota, so this is what stops endless paid retries."""
+    fake = FakeWriter(fail=True)
+    monkeypatch.setattr(insights, "get_llm_client", lambda: fake)
+    user = await h.member()
+    codes = [
+        h.code(await client.post("/api/v1/listings/ai-text", json=AI_BODY, headers=user.headers))
+        for _ in range(12)
+    ]
+    assert codes == ["ai_failed"] * 10 + ["rate_limited"] * 2
+    assert len(fake.calls) == 10
 
 
 async def test_ai_text_requires_sign_in(client: httpx.AsyncClient) -> None:

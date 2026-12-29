@@ -56,7 +56,7 @@ describe("home", () => {
         }),
     });
     renderApp("/");
-    await button("Account menu");
+    await button(/Account menu/);
     const heart = await button(`Save: ${card.title}`);
     await userEvent.click(heart);
     await waitFor(() => {
@@ -132,7 +132,7 @@ describe("listing", () => {
       [`GET /api/v1/listings/${card.id}/contact`]: () => apiError(403, "contact_locked"),
     });
     renderApp(`/listing/${card.id}`);
-    await button("Account menu");
+    await button(/Account menu/);
     await userEvent.click(await button("Contact seller"));
     expect(await screen.findByText(/unlock once you have a confirmed, paid/)).toBeVisible();
   });
@@ -147,7 +147,7 @@ describe("listing", () => {
       [`POST /api/v1/listings/${card.id}/offers`]: () => json(201, offer()),
     });
     const { router } = renderApp(`/listing/${card.id}`);
-    await button("Account menu");
+    await button(/Account menu/);
     await userEvent.click(await button("Make an offer"));
     const quantity = await screen.findByLabelText("How many animals");
     await userEvent.clear(quantity);

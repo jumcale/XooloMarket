@@ -110,6 +110,9 @@ For every item, the "Recommendation" is what I'll do unless you say otherwise.
 | A24 | M | People here write phone numbers the local way (`063 4112233`), and that was stored without a country code, so call and WhatsApp links broke. | The server adds `252` to local mobile numbers (`063…` or `63…`). No other number may start with 0. |
 | A25 | L | SPEC gives Transport one page for finding, requests, tracking and joining. | Three linked tabs, each with its own URL: `/transport`, `/transport/requests`, `/transport/profile`. |
 | A26 | L | The chart library is large for phones on slow connections. | Every page loads on demand, so recharts is downloaded only on Market Prices. |
+| A27 | L | §3 puts the browser tests in a top-level `e2e/`. | They live in `frontend/e2e/`, so they share its packages, lint rules and dictionaries (one test drives both languages). |
+| A28 | M | `/admin` returns the app's page to everyone, because the server can't know who is asking for a static file. | The 403 is the page a visitor sees. The data is protected by the API, which answers 401 or 403. Both are tested. |
+| A29 | L | Playwright and axe are new dependencies. | Development only. SPEC §10 asks for Playwright, and axe checks contrast and labels far more thoroughly than hand-written tests. |
 | A15 | L | The CSP will clash with Recharts/shadcn inline styles. | `style-src 'self' 'unsafe-inline'`, everything else strict. Documented in Prompt 8. |
 
 ---

@@ -1,0 +1,59 @@
+# Production web server: automatic HTTPS, the built app, uploaded photos, and a proxy to the API.
+# vite.config.ts reads the Content-Security-Policy below, so the browser tests run under it too.
+{
+	# Configuration only changes with a new container.
+	admin off
+}
+
+(page_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# 'unsafe-inline' is for styles only: charts and toasts set inline styles (PLAN A15).
+		# MEDIA_ORIGIN is the bucket's address when photos are on S3, otherwise empty.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$MEDIA_ORIGIN}; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# The API sets its own security headers. Caddy replaces any X-Forwarded-For a client sends,
+	# so the address the rate limits use can't be faked.
+	@backend path /api/* /healthz /readyz
+	handle @backend {
+		reverse_proxy api:8000
+	}
+
+	handle_path /media/* {
+		import page_headers
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/media
+		file_server
+	}
+
+	# Hashed file names never change. A missing one must be a 404, not index.html cached for a year.
+	handle /assets/* {
+		import page_headers
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/web
+		file_server
+	}
+
+	handle {
+		import page_headers
+		header Cache-Control "no-cache"
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle_errors {
+		header Cache-Control "no-store"
+		respond "{err.status_code}" {err.status_code}
+	}
+}

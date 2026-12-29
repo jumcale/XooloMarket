@@ -6,6 +6,8 @@ Rules for contributors (human or AI): [CLAUDE.md](CLAUDE.md).
 
 > Demo / sandbox: payments are simulated. No real money moves.
 
+What works, what's verified and what isn't: [docs/STATUS.md](docs/STATUS.md). Running it on a server: [DEPLOY.md](DEPLOY.md).
+
 ## Stack
 
 - **API:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic.
@@ -68,6 +70,7 @@ Prerequisites: Python 3.12, Node 20.19+ and PostgreSQL 16+ running locally.
 | Backend lint/format/types | `ruff check . && ruff format --check . && mypy app` |
 | Backend tests (needs Postgres) | `pytest -q` |
 | Frontend | `npm run typecheck && npm run lint && npm test -- --run && npm run build` |
+| Browser tests (needs Chrome, Postgres and the backend venv) | `npm run e2e` in `frontend/` |
 
 Tests always run against PostgreSQL (`TEST_DATABASE_URL`). Never against SQLite.
 
