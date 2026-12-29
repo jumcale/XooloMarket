@@ -9,7 +9,7 @@ import { Field, Input } from "@/components/ui/field";
 import { AuthCard, FormError, PasswordInput } from "@/features/auth/AuthCard";
 import { useAuth } from "@/features/auth/authContext";
 import { loginSchema, type LoginValues } from "@/features/auth/schemas";
-import { useFieldError } from "@/features/auth/useFieldError";
+import { useFieldError } from "@/i18n/useFieldError";
 import { errorText } from "@/i18n/errors";
 import { useLanguage } from "@/i18n/useLanguage";
 import { safeNext } from "@/routes/returnTo";
@@ -72,11 +72,7 @@ export function LoginPage() {
         </Field>
         <Field id="password" label={t("auth.password")} error={fieldError("password")}>
           {(control) => (
-            <PasswordInput
-              {...control}
-              {...register("password")}
-              autoComplete="current-password"
-            />
+            <PasswordInput {...control} {...register("password")} autoComplete="current-password" />
           )}
         </Field>
         <FormError message={failure ? errorText(t, failure) : null} />

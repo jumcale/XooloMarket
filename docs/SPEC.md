@@ -270,7 +270,7 @@ All list endpoints use cursor or page pagination (`limit` ≤ 50). All errors re
 **WhatsApp (`integrations/whatsapp.py`)**
 - `send_text(to, body) -> SendResult`
 - Configuration: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_VERSION`. If any is missing, return `SendResult(sent=False, reason="whatsapp_not_configured")` without raising.
-- Normalize phone numbers to digits, drop a leading `00`, and require at least 8 digits. Bodies are capped at 1000 characters; messages are bilingual with Somali first.
+- Normalize phone numbers to digits, drop a leading `00`, add `252` to a local mobile number (`063…` or `63…`), and require at least 8 digits. Bodies are capped at 1000 characters; messages are bilingual with Somali first.
 - Called after commit for: new offer → seller, counter accepted → seller, buyer order actions → seller.
 - Failures are logged with a reason code and never surface to the user. No endpoint exposes arbitrary sending.
 - Known platform limit: free-form text only reaches users inside Meta's 24-hour customer-service window; business-initiated messages need approved templates. Keep `send_template()` stubbed behind the same interface, and verify the current Graph API version in Meta's docs.

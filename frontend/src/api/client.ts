@@ -22,7 +22,9 @@ type Json<R> = R extends { content: { "application/json": infer J } } ? J : unde
 type SuccessOf<R> = Json<R[Extract<keyof R, 200 | 201 | 204>]>;
 export type Result<P extends keyof paths, M extends Method> = SuccessOf<Op<P, M>["responses"]>;
 
-type BodyOf<O> = O extends { requestBody: { content: { "application/json": infer B } } }
+type BodyOf<O> = O extends {
+  requestBody: { content: { "application/json": infer B } };
+}
   ? { body: B }
   : { body?: undefined };
 type ParamsOf<O> = O extends { parameters: { path: infer Path } }
@@ -68,7 +70,10 @@ export function onSignedOut(listener: () => void): () => void {
 
 async function toError(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as { code?: unknown; details?: unknown };
+    const body = (await response.json()) as {
+      code?: unknown;
+      details?: unknown;
+    };
     if (typeof body.code === "string") {
       return new ApiError(
         response.status,
@@ -95,7 +100,10 @@ async function requestRefresh(): Promise<Schemas["TokenOut"] | null> {
   // The second attempt is only for `refresh_superseded`: another tab rotated the cookie first,
   // and the browser already holds its successor.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await send("/api/v1/auth/refresh", { method: "POST", headers: CSRF_HEADERS });
+    const response = await send("/api/v1/auth/refresh", {
+      method: "POST",
+      headers: CSRF_HEADERS,
+    });
     if (response.ok) return (await response.json()) as Schemas["TokenOut"];
     const error = await toError(response);
     if (response.status !== 401) throw error; // server trouble: the session may still be fine
@@ -144,40 +152,39 @@ export function buildUrl(template: string, options: RawOptions = {}): string {
   return search ? `${url}?${search}` : url;
 }
 
+/** Run a request; if the access token has expired, refresh once and run it once more. */
+async function withRefresh(attempt: (token: string | null) => Promise<Response>) {
+  const usedToken = accessToken;
+  const response = await attempt(usedToken);
+  if (response.status !== 401 || usedToken === null) return response;
+  // Another request may have refreshed while this one was in flight: then just use its token.
+  const fresh =
+    accessToken !== usedToken ? accessToken : ((await refreshSession())?.access_token ?? null);
+  if (fresh !== null) return attempt(fresh);
+  signedOutListeners.forEach((listener) => {
+    listener();
+  });
+  return response;
+}
+
 async function request(method: Method, template: string, options: RawOptions = {}) {
   const url = buildUrl(template, options);
-  const isForm = options.body instanceof FormData;
 
   const attempt = (token: string | null) => {
     const headers: Record<string, string> = { ...CSRF_HEADERS };
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (options.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
+    if (options.body !== undefined) headers["Content-Type"] = "application/json";
     return send(url, {
       method: method.toUpperCase(),
       headers,
-      ...(options.body === undefined
-        ? {}
-        : { body: isForm ? (options.body as FormData) : JSON.stringify(options.body) }),
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       ...(options.signal ? { signal: options.signal } : {}),
     });
   };
 
-  const usedToken = accessToken;
-  let response = await attempt(usedToken);
-
-  if (response.status === 401 && usedToken !== null && !NO_REFRESH.has(template)) {
-    // Another request may have refreshed while this one was in flight: then just use its token.
-    const fresh =
-      accessToken !== usedToken ? accessToken : ((await refreshSession())?.access_token ?? null);
-    if (fresh === null) {
-      signedOutListeners.forEach((listener) => {
-        listener();
-      });
-      throw await toError(response);
-    }
-    response = await attempt(fresh);
-  }
-
+  const response = NO_REFRESH.has(template)
+    ? await attempt(accessToken)
+    : await withRefresh(attempt);
   if (!response.ok) throw await toError(response);
   return response.status === 204 ? undefined : ((await response.json()) as unknown);
 }
@@ -195,12 +202,34 @@ export const api = {
   put: method("put"),
   patch: method("patch"),
   delete: method("delete"),
-  /** Multipart upload; the generated types describe the body as a string, not FormData. */
-  upload: (file: File, signal?: AbortSignal): Promise<Schemas["UploadOut"]> => {
+};
+
+/** One upload attempt. XMLHttpRequest, because fetch can't report upload progress. */
+function sendPhoto(file: File, token: string | null, onProgress: (percent: number) => void) {
+  return new Promise<Response>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/v1/uploads/images");
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      resolve(new Response(xhr.responseText, { status: xhr.status }));
+    };
+    xhr.onerror = () => {
+      reject(new ApiError(0, "network_error"));
+    };
     const body = new FormData();
     body.append("file", file);
-    return request("post", "/api/v1/uploads/images", { body, signal }) as Promise<
-      Schemas["UploadOut"]
-    >;
-  },
-};
+    xhr.send(body);
+  });
+}
+
+export async function uploadPhoto(
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<Schemas["UploadOut"]> {
+  const response = await withRefresh((token) => sendPhoto(file, token, onProgress));
+  if (!response.ok) throw await toError(response);
+  return (await response.json()) as Schemas["UploadOut"];
+}

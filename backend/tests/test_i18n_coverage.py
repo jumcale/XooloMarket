@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 
 from app.core.errors import _HTTP_CODES
+from app.lib.regions import DISTRICTS
+from app.models import enums
 from app.services import orders, transport
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,3 +91,36 @@ def test_every_code_and_notification_is_translated(lang: str) -> None:
     texts = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
     wanted = {f"error.{c}" for c in error_codes()} | {f"notify.{n}" for n in notification_types()}
     assert sorted(k for k in wanted if not texts.get(k)) == []
+
+
+# Dictionary prefix for each enum the UI shows.
+ENUM_PREFIX = {
+    "species": enums.Species,
+    "sex": enums.Sex,
+    "health": enums.HealthStatus,
+    "purpose": enums.Purpose,
+    "sellerType": enums.SellerType,
+    "priceType": enums.PriceType,
+    "region": enums.Region,
+    "listingStatus": enums.ListingStatus,
+    "offerStatus": enums.OfferStatus,
+    "orderStatus": enums.OrderStatus,
+    "deliveryStatus": enums.DeliveryStatus,
+    "procurementStatus": enums.ProcurementStatus,
+    "reportStatus": enums.ReportStatus,
+}
+
+
+@pytest.mark.parametrize("lang", ["so", "en"])
+def test_every_enum_value_and_district_is_translated(lang: str) -> None:
+    texts = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
+    wanted = {f"{prefix}.{value}" for prefix, enum in ENUM_PREFIX.items() for value in enum}
+    wanted |= {f"district.{name}" for names in DISTRICTS.values() for name in names}
+    assert sorted(k for k in wanted if not texts.get(k)) == []
+
+
+def test_frontend_districts_match_the_server() -> None:
+    districts = ROOT / "frontend" / "src" / "lib" / "districts.json"
+    assert json.loads(districts.read_text(encoding="utf-8")) == {
+        region.value: list(names) for region, names in DISTRICTS.items()
+    }

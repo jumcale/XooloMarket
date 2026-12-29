@@ -12,6 +12,7 @@ const MEMBER_PAGES = [
   "/sell",
   "/sell/123/edit",
   "/transport/requests",
+  "/transport/profile",
 ];
 const PUBLIC_PAGES = ["/", "/listing/123", "/transport", "/market-prices", "/procurement"];
 
@@ -69,7 +70,15 @@ describe("useRequireAuthAction", () => {
   const action = vi.fn<() => void>();
   function Probe() {
     const requireAuth = useRequireAuthAction();
-    return <button onClick={requireAuth(() => { action(); })}>offer</button>;
+    return (
+      <button
+        onClick={requireAuth(() => {
+          action();
+        })}
+      >
+        offer
+      </button>
+    );
   }
   const probeRoutes = [
     { path: "/listing/:id", element: <Probe /> },

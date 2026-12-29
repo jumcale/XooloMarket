@@ -2147,6 +2147,241 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MeUpdate": {
+        "additionalProperties": false,
+        "description": "Fields people may change about themselves. Email, role and verification are not here.",
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "preferred_lang": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lang"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "MeUpdate",
+        "type": "object"
+      },
+      "MyListing": {
+        "description": "A row in the seller's own list, whatever its status.",
+        "properties": {
+          "age_years": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Years"
+          },
+          "allowed_status_actions": {
+            "items": {
+              "enum": [
+                "publish",
+                "unpublish",
+                "mark_sold",
+                "expire",
+                "relist"
+              ],
+              "type": "string"
+            },
+            "title": "Allowed Status Actions",
+            "type": "array"
+          },
+          "breed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breed"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "delivery_available": {
+            "title": "Delivery Available",
+            "type": "boolean"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "documents_uploaded": {
+            "title": "Documents Uploaded",
+            "type": "boolean"
+          },
+          "featured": {
+            "title": "Featured",
+            "type": "boolean"
+          },
+          "health_status": {
+            "$ref": "#/components/schemas/HealthStatus"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inspection_completed": {
+            "title": "Inspection Completed",
+            "type": "boolean"
+          },
+          "marketplace_id": {
+            "title": "Marketplace Id",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "price_type": {
+            "$ref": "#/components/schemas/PriceType"
+          },
+          "public_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Location"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "quantity_available": {
+            "title": "Quantity Available",
+            "type": "integer"
+          },
+          "region": {
+            "$ref": "#/components/schemas/Region"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/SellerSummary"
+          },
+          "seller_type": {
+            "$ref": "#/components/schemas/SellerType"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          },
+          "species": {
+            "$ref": "#/components/schemas/Species"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ListingStatus"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "veterinarian_verified": {
+            "title": "Veterinarian Verified",
+            "type": "boolean"
+          },
+          "views_count": {
+            "title": "Views Count",
+            "type": "integer"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          }
+        },
+        "required": [
+          "id",
+          "marketplace_id",
+          "title",
+          "species",
+          "breed",
+          "sex",
+          "age_years",
+          "weight_kg",
+          "quantity_available",
+          "price",
+          "currency",
+          "price_type",
+          "region",
+          "district",
+          "public_location",
+          "status",
+          "seller_type",
+          "health_status",
+          "veterinarian_verified",
+          "inspection_completed",
+          "documents_uploaded",
+          "delivery_available",
+          "featured",
+          "views_count",
+          "thumb_url",
+          "seller",
+          "created_at",
+          "quantity",
+          "allowed_status_actions"
+        ],
+        "title": "MyListing",
+        "type": "object"
+      },
       "NotificationOut": {
         "properties": {
           "created_at": {
@@ -6364,6 +6599,50 @@
         "tags": [
           "account"
         ]
+      },
+      "patch": {
+        "operationId": "update_me_api_v1_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Me",
+        "tags": [
+          "account"
+        ]
       }
     },
     "/api/v1/me/dashboard": {
@@ -6480,6 +6759,36 @@
           }
         ],
         "summary": "My Favorites",
+        "tags": [
+          "offers & orders"
+        ]
+      }
+    },
+    "/api/v1/me/listings": {
+      "get": {
+        "operationId": "my_listings_api_v1_me_listings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyListing"
+                  },
+                  "title": "Response My Listings Api V1 Me Listings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Listings",
         "tags": [
           "offers & orders"
         ]

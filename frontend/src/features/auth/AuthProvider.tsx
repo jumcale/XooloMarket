@@ -11,7 +11,10 @@ const SIGNED_OUT: Session = { status: "signed_out", user: null };
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { suggest } = useLanguage();
-  const [session, setSession] = useState<Session>({ status: "loading", user: null });
+  const [session, setSession] = useState<Session>({
+    status: "loading",
+    user: null,
+  });
 
   const start = useCallback(
     (result: Schemas["TokenOut"]): CurrentUser => {
@@ -66,6 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api.post("/api/v1/auth/logout");
         end();
       },
+      updateUser: (user) => {
+        setSession({ status: "signed_in", user });
+      },
+      endSession: end,
     }),
     [session, start, end, queryClient],
   );

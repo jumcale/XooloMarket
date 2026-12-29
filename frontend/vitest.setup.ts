@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 
+import { configure } from "@testing-library/react";
+
 import { setAccessToken } from "@/api/client";
+
+// Pages load lazily, and the first load compiles them.
+configure({ asyncUtilTimeout: 8000 });
 
 // jsdom has neither matchMedia nor scrollTo. next-themes still uses the old addListener names.
 const noop = () => undefined;

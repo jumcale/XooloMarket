@@ -1,9 +1,11 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.models.enums import Lang, Role
+from app.schemas.common import Phone
 
 
 class MeOut(BaseModel):
@@ -21,3 +23,16 @@ class MeOut(BaseModel):
     identity_verified: bool
     business_verified: bool
     created_at: datetime
+
+
+class MeUpdate(BaseModel):
+    """Fields people may change about themselves. Email, role and verification are not here."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+        | None
+    ) = None
+    preferred_lang: Lang | None = None
+    phone: Phone | None = None  # null removes it

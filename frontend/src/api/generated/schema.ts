@@ -514,7 +514,8 @@ export interface paths {
         delete: operations["delete_me_api_v1_me_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update Me */
+        patch: operations["update_me_api_v1_me_patch"];
         trace?: never;
     };
     "/api/v1/me/dashboard": {
@@ -560,6 +561,23 @@ export interface paths {
         };
         /** My Favorites */
         get: operations["my_favorites_api_v1_me_favorites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Listings */
+        get: operations["my_listings_api_v1_me_listings_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1539,6 +1557,78 @@ export interface components {
             phone_verified: boolean;
             preferred_lang: components["schemas"]["Lang"];
             role: components["schemas"]["Role"];
+        };
+        /**
+         * MeUpdate
+         * @description Fields people may change about themselves. Email, role and verification are not here.
+         */
+        MeUpdate: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            preferred_lang?: components["schemas"]["Lang"] | null;
+        };
+        /**
+         * MyListing
+         * @description A row in the seller's own list, whatever its status.
+         */
+        MyListing: {
+            /** Age Years */
+            age_years: string | null;
+            /** Allowed Status Actions */
+            allowed_status_actions: ("publish" | "unpublish" | "mark_sold" | "expire" | "relist")[];
+            /** Breed */
+            breed: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            currency: components["schemas"]["Currency"];
+            /** Delivery Available */
+            delivery_available: boolean;
+            /** District */
+            district: string;
+            /** Documents Uploaded */
+            documents_uploaded: boolean;
+            /** Featured */
+            featured: boolean;
+            health_status: components["schemas"]["HealthStatus"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inspection Completed */
+            inspection_completed: boolean;
+            /** Marketplace Id */
+            marketplace_id: string;
+            /** Price */
+            price: string;
+            price_type: components["schemas"]["PriceType"];
+            /** Public Location */
+            public_location: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Quantity Available */
+            quantity_available: number;
+            region: components["schemas"]["Region"];
+            seller: components["schemas"]["SellerSummary"];
+            seller_type: components["schemas"]["SellerType"];
+            sex: components["schemas"]["Sex"];
+            species: components["schemas"]["Species"];
+            status: components["schemas"]["ListingStatus"];
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Title */
+            title: string;
+            /** Veterinarian Verified */
+            veterinarian_verified: boolean;
+            /** Views Count */
+            views_count: number;
+            /** Weight Kg */
+            weight_kg: string | null;
         };
         /** NotificationOut */
         NotificationOut: {
@@ -3306,6 +3396,39 @@ export interface operations {
             };
         };
     };
+    update_me_api_v1_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dashboard_api_v1_me_dashboard_get: {
         parameters: {
             query?: never;
@@ -3373,6 +3496,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListingCard"][];
+                };
+            };
+        };
+    };
+    my_listings_api_v1_me_listings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyListing"][];
                 };
             };
         };
