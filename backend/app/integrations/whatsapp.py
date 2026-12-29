@@ -9,12 +9,12 @@ Never logs phone numbers or message bodies (CLAUDE.md rule 10).
 """
 
 import logging
-import re
 from dataclasses import dataclass
 
 import httpx
 
 from app.core.config import get_settings
+from app.lib.phone import phone_digits
 
 logger = logging.getLogger("app.whatsapp")
 
@@ -29,13 +29,8 @@ class SendResult:
 
 
 def normalize_phone(raw: str | None) -> str | None:
-    """Digits only, without a leading 00; at least 8 digits, else None."""
-    if not raw:
-        return None
-    digits = re.sub(r"\D", "", raw)
-    if digits.startswith("00"):
-        digits = digits[2:]
-    return digits if 8 <= len(digits) <= 15 else None
+    """E.164 digits, or None when there is no usable number."""
+    return phone_digits(raw) if raw else None
 
 
 def _config() -> tuple[str, str, str] | None:

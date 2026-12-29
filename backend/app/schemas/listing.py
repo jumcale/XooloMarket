@@ -3,7 +3,14 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.models.enums import (
     Currency,
@@ -16,7 +23,7 @@ from app.models.enums import (
     Sex,
     Species,
 )
-from app.schemas.common import Money, Phone
+from app.schemas.common import Money, Phone, reject_nulls
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)]
@@ -107,6 +114,12 @@ class ListingUpdate(BaseModel):
     ) = None
     photo_keys: PhotoKeys | None = None
 
+    @model_validator(mode="after")
+    def _nulls(self) -> "ListingUpdate":
+        optional = {"breed", "age_years", "weight_kg", "color"}
+        reject_nulls(self, optional | {"public_location", "video_url", "exact_location"})
+        return self
+
 
 ListingAction = Literal["publish", "unpublish", "mark_sold", "expire", "relist"]
 
@@ -174,6 +187,13 @@ class PricePoint(BaseModel):
     price: Decimal
     note: str | None
     created_at: datetime
+
+
+class MyListing(ListingCard):
+    """A row in the seller's own list, whatever its status."""
+
+    quantity: int
+    allowed_status_actions: list[ListingAction]
 
 
 class ListingDetail(ListingCard):

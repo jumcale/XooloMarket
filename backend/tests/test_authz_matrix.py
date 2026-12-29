@@ -345,6 +345,8 @@ WRITE_ENDPOINTS = [
     ("get", "/api/v1/me/offers"),
     ("get", "/api/v1/me/orders"),
     ("get", "/api/v1/me/favorites"),
+    ("get", "/api/v1/me/listings"),
+    ("patch", "/api/v1/me"),
 ]
 
 

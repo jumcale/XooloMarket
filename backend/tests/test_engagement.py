@@ -42,6 +42,10 @@ async def test_procurement_crud_and_visibility(client: httpx.AsyncClient) -> Non
         f"/api/v1/procurement/{rid}", json={"quantity": 150}, headers=other.headers
     )
     assert (edit.status_code, h.code(edit)) == (403, "not_owner")
+    blank = await client.patch(
+        f"/api/v1/procurement/{rid}", json={"quantity": None}, headers=owner.headers
+    )
+    assert blank.status_code == 422
     close = await client.patch(
         f"/api/v1/procurement/{rid}", json={"status": "closed"}, headers=owner.headers
     )

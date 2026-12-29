@@ -32,6 +32,27 @@ describe("dictionaries", () => {
   });
 });
 
+/** Names that are the same in every language. */
+const NAMES = new Set(["XooloMarket", "WhatsApp", "Soomaali", "English"]);
+
+it("has no hardcoded text in components (CLAUDE.md rule 9)", () => {
+  const files = import.meta.glob<string>(["../**/*.tsx", "!../**/*.test.tsx", "!../test/**"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  });
+  const found = Object.entries(files).flatMap(([file, source]) => {
+    const jsxText = [...source.matchAll(/[^=]>\s*([A-Za-z][^<>{}();=]*?)\s*(?=<\/|\{|<[a-z])/g)];
+    const attributes = [...source.matchAll(/(?:aria-label|title|placeholder|alt|label)="([^"]+)"/g)];
+    return [...jsxText, ...attributes]
+      .map((match) => match[1]?.trim() ?? "")
+      .filter((text) => text && !NAMES.has(text))
+      .map((text) => `${file}: ${text}`);
+  });
+  expect(Object.keys(files).length).toBeGreaterThan(40);
+  expect(found).toEqual([]);
+});
+
 describe("translating server data", () => {
   it("maps error codes, and never shows raw server text", () => {
     expect(errorText(t, new ApiError(409, "duplicate_offer"))).toBe(en["error.duplicate_offer"]);

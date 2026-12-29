@@ -12,6 +12,10 @@ export interface AuthState {
   register: (body: Schemas["RegisterIn"]) => Promise<CurrentUser>;
   /** Rejects if the server couldn't be told: the session is then still alive. */
   signOut: () => Promise<void>;
+  /** After a profile change. */
+  updateUser: (user: CurrentUser) => void;
+  /** Forget the session on this device only, when the server has already ended it. */
+  endSession: () => void;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

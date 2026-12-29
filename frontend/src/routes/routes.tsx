@@ -1,40 +1,92 @@
+import type { ComponentType } from "react";
 import type { RouteObject } from "react-router-dom";
 
-import { ComingSoon } from "@/components/ComingSoon";
 import { Layout } from "@/components/Layout";
 import { NotFoundPage } from "@/components/NotFoundPage";
-import { LoginPage } from "@/features/auth/LoginPage";
-import { RegisterPage } from "@/features/auth/RegisterPage";
+import { PageLoading } from "@/components/PageLoading";
 import { RequireAdmin } from "@/routes/RequireAdmin";
 import { RequireAuth } from "@/routes/RequireAuth";
+import { RouteError } from "@/routes/RouteError";
+
+/** Each page is its own download, so a first visit on a phone doesn't fetch the whole app. */
+const page = (path: string, load: () => Promise<ComponentType>): RouteObject => ({
+  path,
+  lazy: async () => ({ Component: await load() }),
+});
 
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
+    hydrateFallbackElement: <PageLoading />,
     children: [
-      { path: "/", element: <ComingSoon page="nav.browse" /> },
-      { path: "/listing/:id", element: <ComingSoon page="nav.browse" /> },
-      { path: "/transport", element: <ComingSoon page="nav.transport" /> },
-      { path: "/market-prices", element: <ComingSoon page="nav.market" /> },
-      { path: "/procurement", element: <ComingSoon page="nav.procurement" /> },
-      { path: "/login", element: <LoginPage /> },
-      { path: "/register", element: <RegisterPage /> },
       {
-        element: <RequireAuth />,
+        errorElement: <RouteError />, // inside Layout, so the menus keep working
         children: [
-          { path: "/dashboard", element: <ComingSoon page="nav.dashboard" /> },
-          { path: "/offers", element: <ComingSoon page="nav.offers" /> },
-          { path: "/orders", element: <ComingSoon page="nav.orders" /> },
-          { path: "/sell", element: <ComingSoon page="nav.sell" /> },
-          { path: "/sell/:id/edit", element: <ComingSoon page="nav.sell" /> },
-          { path: "/transport/requests", element: <ComingSoon page="nav.myTransport" /> },
+          page("/", async () => (await import("@/features/listings/HomePage")).HomePage),
+          page(
+            "/listing/:id",
+            async () => (await import("@/features/listings/ListingDetailPage")).ListingDetailPage,
+          ),
+          page(
+            "/transport",
+            async () => (await import("@/features/transport/TransportPage")).TransportPage,
+          ),
+          page(
+            "/market-prices",
+            async () => (await import("@/features/market/MarketPricesPage")).MarketPricesPage,
+          ),
+          page(
+            "/procurement",
+            async () => (await import("@/features/procurement/ProcurementPage")).ProcurementPage,
+          ),
+          page("/login", async () => (await import("@/features/auth/LoginPage")).LoginPage),
+          page(
+            "/register",
+            async () => (await import("@/features/auth/RegisterPage")).RegisterPage,
+          ),
+          {
+            element: <RequireAuth />,
+            children: [
+              page(
+                "/dashboard",
+                async () => (await import("@/features/dashboard/DashboardPage")).DashboardPage,
+              ),
+              page(
+                "/offers",
+                async () => (await import("@/features/offers/OffersPage")).OffersPage,
+              ),
+              page(
+                "/orders",
+                async () => (await import("@/features/orders/OrdersPage")).OrdersPage,
+              ),
+              page("/sell", async () => (await import("@/features/sell/SellPage")).SellPage),
+              page(
+                "/sell/:id/edit",
+                async () => (await import("@/features/sell/SellPage")).EditListingPage,
+              ),
+              page(
+                "/transport/requests",
+                async () =>
+                  (await import("@/features/transport/TransportRequestsPage"))
+                    .TransportRequestsPage,
+              ),
+              page(
+                "/transport/profile",
+                async () =>
+                  (await import("@/features/transport/TransporterProfilePage"))
+                    .TransporterProfilePage,
+              ),
+            ],
+          },
+          {
+            element: <RequireAdmin />,
+            children: [
+              page("/admin", async () => (await import("@/features/admin/AdminPage")).AdminPage),
+            ],
+          },
+          { path: "*", element: <NotFoundPage /> },
         ],
       },
-      {
-        element: <RequireAdmin />,
-        children: [{ path: "/admin", element: <ComingSoon page="nav.admin" /> }],
-      },
-      { path: "*", element: <NotFoundPage /> },
     ],
   },
 ];

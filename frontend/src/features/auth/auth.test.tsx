@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { api } from "@/api/client";
+import { emptyHome } from "@/test/fixtures";
 import { apiError, asGuest, asUser, json, mockApi, renderApp, session } from "@/test/utils";
 
 const emptyInbox = {
@@ -113,6 +113,7 @@ describe("session", () => {
   it("doesn't pretend to sign out when the server couldn't be reached", async () => {
     mockApi({
       ...asUser(),
+      ...emptyHome,
       "POST /api/v1/auth/logout": () => {
         throw new TypeError("Failed to fetch");
       },
@@ -133,10 +134,9 @@ describe("session", () => {
       "GET /api/v1/me/dashboard": () => apiError(401, "invalid_token"),
     });
     const { router } = renderApp("/dashboard");
-    await screen.findByRole("heading", { name: "Boggayga" });
-    await expect(api.get("/api/v1/me/dashboard")).rejects.toMatchObject({ status: 401 });
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/login");
     });
+    expect(refreshes).toBe(2); // it was signed in, then the session couldn't be renewed
   });
 });

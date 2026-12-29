@@ -105,6 +105,11 @@ For every item, the "Recommendation" is what I'll do unless you say otherwise.
 | A19 | L | When two people accept the last unit at once, SPEC expects the loser to get `listing_unavailable`. But selling the last unit also expires the other open offers (S4), so the loser usually sees `invalid_transition` (its offer is now expired). | Both are 409 and exactly one order is created. The stock re-check path (`listing_unavailable`) is tested separately with partial stock. The UI treats both codes as "no longer available". |
 | A20 | L | SPEC puts the desktop nav at 1024 px, but an admin's seven Somali links don't fit beside the logo there. | The bottom tabs still end at 1024 px. The menu button stays until 1280 px, where the inline links take over. |
 | A21 | L | `/admin` isn't clear about guests: login redirect or 403? | Everyone who isn't an admin, guests included, sees the bilingual 403 page (as Prompt 8's negative test expects). |
+| A22 | M | The dashboard needs the user's own listings in every status, and account settings need a way to save a profile. SPEC lists neither endpoint. | Added `GET /me/listings` and `PATCH /me` (name, phone, language). Both act only on the signed-in user. |
+| A23 | M | A `PATCH` that sends `null` for a required field failed in the database (500). | Update schemas reject `null` for required fields with a 422. |
+| A24 | M | People here write phone numbers the local way (`063 4112233`), and that was stored without a country code, so call and WhatsApp links broke. | The server adds `252` to local mobile numbers (`063…` or `63…`). No other number may start with 0. |
+| A25 | L | SPEC gives Transport one page for finding, requests, tracking and joining. | Three linked tabs, each with its own URL: `/transport`, `/transport/requests`, `/transport/profile`. |
+| A26 | L | The chart library is large for phones on slow connections. | Every page loads on demand, so recharts is downloaded only on Market Prices. |
 | A15 | L | The CSP will clash with Recharts/shadcn inline styles. | `style-src 'self' 'unsafe-inline'`, everything else strict. Documented in Prompt 8. |
 
 ---

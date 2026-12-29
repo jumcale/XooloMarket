@@ -14,7 +14,7 @@ from app.models.enums import (
     Sex,
     Species,
 )
-from app.schemas.common import Money
+from app.schemas.common import Money, reject_nulls
 from app.schemas.listing import ListingCard
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
@@ -72,6 +72,12 @@ class ProcurementUpdate(_ProcurementFields):
     documentation_requirements: Text500 | None = None
     # The owner's own bookkeeping (open -> matched -> in_progress -> fulfilled/closed).
     status: ProcurementStatus | None = None
+
+    @model_validator(mode="after")
+    def _nulls(self) -> "ProcurementUpdate":
+        required = {"company_name", "contact_name", "quantity", "status"}
+        reject_nulls(self, set(type(self).model_fields) - required)
+        return self
 
 
 class ProcurementOut(BaseModel):

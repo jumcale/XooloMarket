@@ -20,6 +20,7 @@ from app.schemas.engagement import (
     ReviewSummary,
 )
 from app.schemas.insights import AiTextIn, AiTextOut, DashboardOut, MarketPricesOut
+from app.schemas.user import MeOut, MeUpdate
 from app.services import account, engagement, insights
 
 router = APIRouter()
@@ -121,6 +122,11 @@ async def ai_text(body: AiTextIn, db: DbSession, user: CurrentUser) -> AiTextOut
 
 
 # --- account -------------------------------------------------------------------------------------
+
+
+@router.patch("/me", tags=["account"])
+async def update_me(body: MeUpdate, db: DbSession, user: CurrentUser) -> MeOut:
+    return MeOut.model_validate(await account.update_profile(db, user, body))
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, tags=["account"])

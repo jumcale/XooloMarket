@@ -9,7 +9,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { AuthCard, FormError, PasswordInput } from "@/features/auth/AuthCard";
 import { useAuth } from "@/features/auth/authContext";
 import { registerSchema, type RegisterValues } from "@/features/auth/schemas";
-import { useFieldError } from "@/features/auth/useFieldError";
+import { useFieldError } from "@/i18n/useFieldError";
 import { errorText } from "@/i18n/errors";
 import { useLanguage } from "@/i18n/useLanguage";
 import { safeNext } from "@/routes/returnTo";
@@ -25,7 +25,12 @@ export function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { full_name: "", email: "", password: "", preferred_lang: lang },
+    defaultValues: {
+      full_name: "",
+      email: "",
+      password: "",
+      preferred_lang: lang,
+    },
   });
   const fieldError = useFieldError(errors);
 

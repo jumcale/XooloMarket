@@ -18,6 +18,29 @@ const Select = React.forwardRef<HTMLSelectElement, React.ComponentPropsWithoutRe
   },
 );
 
+const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentPropsWithoutRef<"textarea">>(
+  function Textarea({ className, ...props }, ref) {
+    return <textarea ref={ref} className={cn(controlClass, className)} {...props} />;
+  },
+);
+
+type CheckboxProps = Omit<React.ComponentPropsWithoutRef<"input">, "type"> & {
+  label: string;
+};
+
+/** The whole row is the tap target. */
+const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
+  { label, className, ...props },
+  ref,
+) {
+  return (
+    <label className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-sm", className)}>
+      <input ref={ref} type="checkbox" className="size-5 shrink-0 accent-primary" {...props} />
+      {label}
+    </label>
+  );
+});
+
 interface FieldProps {
   id: string;
   label: string;
@@ -56,4 +79,4 @@ function Field({ id, label, hint, error, children }: FieldProps) {
   );
 }
 
-export { Field, Input, Select };
+export { Checkbox, Field, Input, Select, Textarea };

@@ -40,6 +40,7 @@ from app.schemas.listing import (
     ListingDetail,
     ListingSort,
     ListingUpdate,
+    MyListing,
     PhotoOut,
     PricePoint,
     SellerSummary,
@@ -170,6 +171,20 @@ async def featured(db: AsyncSession, limit: int = 8) -> list[ListingCard]:
         .limit(limit)
     )
     return [to_card(listing, seller, photo) for listing, seller, photo in await db.execute(stmt)]
+
+
+async def mine(db: AsyncSession, actor: User) -> list[MyListing]:
+    """The caller's own listings in every status, drafts included."""
+    stmt = _card_query().where(Listing.seller_id == actor.id)
+    rows = (await db.execute(stmt.order_by(Listing.created_at.desc()).limit(200))).all()
+    return [
+        MyListing(
+            **_card_fields(listing, seller, photo),
+            quantity=listing.quantity,
+            allowed_status_actions=await owner_status_actions(db, listing),
+        )
+        for listing, seller, photo in rows
+    ]
 
 
 async def seller_rating(db: AsyncSession, seller_id: uuid.UUID) -> tuple[Decimal | None, int]:

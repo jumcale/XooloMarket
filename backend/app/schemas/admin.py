@@ -3,9 +3,10 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from app.models.enums import Currency, ListingStatus, ReportStatus, Role
+from app.schemas.common import reject_nulls
 
 Note = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
 
@@ -53,6 +54,11 @@ class AdminUserPatch(BaseModel):
     business_verified: bool | None = None
     is_active: bool | None = None
 
+    @model_validator(mode="after")
+    def _nulls(self) -> "AdminUserPatch":
+        reject_nulls(self, set())
+        return self
+
 
 class AdminReportPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -68,6 +74,11 @@ class AdminTransporterPatch(BaseModel):
 
     verified: bool | None = None
     active: bool | None = None
+
+    @model_validator(mode="after")
+    def _nulls(self) -> "AdminTransporterPatch":
+        reject_nulls(self, set())
+        return self
 
 
 class ResolveDisputeIn(BaseModel):

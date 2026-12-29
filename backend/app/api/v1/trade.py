@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from app.api.deps import CurrentUser, DbSession
 from app.models.enums import OfferStatus, OrderStatus
-from app.schemas.listing import ListingCard
+from app.schemas.listing import ListingCard, MyListing
 from app.schemas.trade import OfferActionIn, OfferOut, OrderActionIn, OrderOut, RoleFilter
 from app.services import listings as listing_svc
 from app.services import offers as offer_svc
@@ -60,6 +60,11 @@ async def my_orders(
     status: OrderStatus | None = None,
 ) -> list[OrderOut]:
     return await trade_views.my_orders(db, user, role, status)
+
+
+@router.get("/me/listings")
+async def my_listings(db: DbSession, user: CurrentUser) -> list[MyListing]:
+    return await listing_svc.mine(db, user)
 
 
 @router.get("/me/favorites")

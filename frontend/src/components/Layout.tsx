@@ -1,6 +1,6 @@
 import { FlaskConical } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigation } from "react-router-dom";
 import { Toaster } from "sonner";
 
 import { BottomNav } from "@/components/BottomNav";
@@ -26,10 +26,18 @@ function Footer() {
 export function Layout() {
   const { t } = useLanguage();
   const { resolvedTheme } = useTheme();
+  const loadingPage = useNavigation().state === "loading";
   return (
     // The padding keeps the footer clear of the fixed bottom tabs on phones.
     <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       <ScrollToTop />
+      {loadingPage && (
+        <div
+          role="progressbar"
+          aria-label={t("common.loading")}
+          className="fixed inset-x-0 top-0 z-50 h-1 bg-primary motion-safe:animate-pulse"
+        />
+      )}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"

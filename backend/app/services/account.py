@@ -26,6 +26,7 @@ from app.models.enums import (
     OfferStatus,
     OrderStatus,
 )
+from app.schemas.user import MeUpdate
 from app.services.auth import revoke_all_for_user
 from app.services.db_helpers import lock
 from app.services.listings import expire_open_offers
@@ -52,6 +53,20 @@ OPEN_LISTINGS = (
     ListingStatus.published,
     ListingStatus.reserved,
 )
+
+
+async def update_profile(db: AsyncSession, actor: User, data: MeUpdate) -> User:
+    """Change one's own profile. A new phone number has not been checked by an admin yet, so its
+    verification flag is cleared."""
+    if data.full_name is not None:
+        actor.full_name = data.full_name
+    if data.preferred_lang is not None:
+        actor.preferred_lang = data.preferred_lang.value
+    if "phone" in data.model_fields_set and data.phone != actor.phone:
+        actor.phone = data.phone
+        actor.phone_verified = False
+    await db.commit()
+    return actor
 
 
 async def delete_account(db: AsyncSession, actor: User) -> None:

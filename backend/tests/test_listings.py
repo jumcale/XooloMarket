@@ -35,7 +35,7 @@ def new_listing(**overrides: Any) -> dict[str, Any]:
         "region": "togdheer",
         "district": "burao",
         "public_location": "Burao livestock market",
-        "contact_phone": "+252 63 411 2233",
+        "contact_phone": "063 411 2233",
         "exact_location": "Behind the water point",
         "publish": True,
     }
@@ -72,7 +72,7 @@ async def test_create_listing(client: httpx.AsyncClient) -> None:
 
     async with get_sessionmaker()() as db:
         contact = await db.scalar(select(SellerContact))
-    assert contact is not None and contact.phone == "252634112233"  # normalized to digits
+    assert contact is not None and contact.phone == "252634112233"  # local number, stored with 252
 
 
 async def test_create_defaults_to_draft_and_ignores_server_fields(
@@ -303,3 +303,14 @@ async def test_favorites_are_idempotent(client: httpx.AsyncClient) -> None:
     assert (await client.delete(path, headers=user.headers)).status_code == 204
     assert (await client.get("/api/v1/me/favorites", headers=user.headers)).json() == []
     assert (await client.put(path)).status_code == 401
+
+
+async def test_edit_nulls(client: httpx.AsyncClient) -> None:
+    """null clears an optional field and is a 422, not a 500, for a required one."""
+    seller = await h.member()
+    url = f"/api/v1/listings/{(await h.listing(seller)).id}"
+    resp = await client.patch(url, json={"breed": None}, headers=seller.headers)
+    assert (resp.status_code, resp.json()["breed"]) == (200, None)
+    for field in ("title", "quantity", "price", "description", "contact_phone", "photo_keys"):
+        resp = await client.patch(url, json={field: None}, headers=seller.headers)
+        assert (resp.status_code, h.code(resp)) == (422, "validation_error"), field
